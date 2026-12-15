@@ -1,0 +1,2826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d47a1' stroke='%23ffd54f' stroke-width='5'/%3E%3Cpath d='M16 32c6-12 22-14 34-1-12 13-28 11-34-1z' fill='%23ff8f00' stroke='%230b1526' stroke-width='3'/%3E%3Cpath d='M16 32l-8-9v18l8-9z' fill='%23f4511e' stroke='%230b1526' stroke-width='2.5'/%3E%3Ccircle cx='40' cy='29' r='3.5' fill='%23fff'/%3E%3Ccircle cx='41' cy='29' r='1.8' fill='%230b1526'/%3E%3C/svg%3E" />
+<title>大鱼吃小鱼</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #02549a;
+    font-family: "PingFang SC", "SF Pro Display", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    color: #ffffff;
+    touch-action: none;
+  }
+  #game-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #02549a; }
+  canvas#game-canvas { display: block; width: 100%; height: 100%; }
+
+  /* ==================== AAA STUDIO MATERIAL SYSTEM ==================== */
+  /* Frosted Oceanic Glass Panel (modals, docks) */
+  .glass-panel {
+    background: linear-gradient(165deg, rgba(10, 42, 88, 0.86) 0%, rgba(5, 21, 50, 0.92) 100%);
+    backdrop-filter: blur(20px) saturate(1.35);
+    -webkit-backdrop-filter: blur(20px) saturate(1.35);
+    border: 1.5px solid rgba(255, 222, 118, 0.45);
+    box-shadow: 0 24px 64px rgba(0, 10, 28, 0.65), inset 0 1px 0 rgba(255, 250, 220, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+    border-radius: 26px;
+  }
+
+  /* Sculpted Circular Jewel-Glass Icon Button */
+  .orb-btn {
+    position: relative;
+    width: 54px; height: 54px; border-radius: 50%; border: none; padding: 0;
+    background: radial-gradient(circle at 32% 24%, rgba(118, 224, 255, 0.55) 0%, rgba(14, 102, 204, 0.88) 52%, rgba(6, 40, 96, 0.96) 100%);
+    box-shadow:
+      0 6px 18px rgba(0, 12, 34, 0.5),
+      0 0 0 2px rgba(255, 219, 105, 0.85),
+      0 0 0 4px rgba(6, 20, 46, 0.72),
+      inset 0 2px 3px rgba(255, 255, 255, 0.62),
+      inset 0 -4px 8px rgba(4, 20, 52, 0.65);
+    color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.15s;
+  }
+  .orb-btn::after {
+    content: ""; position: absolute; top: 5px; left: 12px; right: 12px; height: 14px;
+    border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(255,255,255,0));
+    pointer-events: none;
+  }
+  .orb-btn:hover { transform: translateY(-2px) scale(1.06); filter: brightness(1.1); }
+  .orb-btn:active { transform: translateY(1px) scale(0.95); }
+  .orb-btn.gold {
+    background: radial-gradient(circle at 32% 22%, #fff6ad 0%, #ffc226 48%, #d97706 100%);
+    box-shadow:
+      0 8px 22px rgba(180, 83, 9, 0.55),
+      0 0 0 2.5px #fff2a6,
+      0 0 0 5px rgba(28, 12, 0, 0.78),
+      inset 0 3px 4px rgba(255, 255, 255, 0.85),
+      inset 0 -5px 10px rgba(146, 64, 14, 0.55);
+    color: #2b1300;
+  }
+  .orb-btn.dim {
+    background: radial-gradient(circle at 35% 28%, rgba(71, 85, 105, 0.7), rgba(15, 23, 42, 0.92));
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4), 0 0 0 1.5px rgba(148, 163, 184, 0.45), inset 0 1px 2px rgba(255,255,255,0.2);
+    color: rgba(203, 213, 225, 0.65);
+  }
+  .orb-btn.danger {
+    background: radial-gradient(circle at 32% 24%, #ff8585 0%, #dc2626 55%, #7f1d1d 100%);
+    box-shadow: 0 6px 16px rgba(127, 29, 29, 0.5), 0 0 0 2px rgba(254, 202, 202, 0.7), 0 0 0 4px rgba(38, 6, 6, 0.75), inset 0 2px 3px rgba(255,255,255,0.5);
+  }
+  .orb-btn.lg { width: 70px; height: 70px; }
+
+  /* Hero Jewel Play Button (Title Screen centerpiece) */
+  .play-jewel-btn {
+    position: relative; overflow: hidden; border: none; cursor: pointer;
+    height: 74px; padding: 0 46px 0 36px; border-radius: 999px;
+    background: linear-gradient(180deg, #fff282 0%, #ffb715 48%, #e67700 100%);
+    box-shadow:
+      0 9px 0 #7a3400,
+      0 18px 36px rgba(0, 14, 38, 0.62),
+      0 0 0 3px #fff4b8,
+      0 0 0 6px rgba(18, 10, 2, 0.82),
+      inset 0 3px 3px rgba(255, 255, 255, 0.88),
+      inset 0 -4px 8px rgba(154, 52, 18, 0.45);
+    display: inline-flex; align-items: center; gap: 14px;
+    color: #2b1200; font-size: 26px; font-weight: 900; letter-spacing: 0.12em;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.12s;
+  }
+  .play-jewel-btn::before {
+    content: ""; position: absolute; top: 0; left: -120%; width: 70%; height: 100%;
+    background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.65) 50%, transparent 80%);
+    animation: sheenSweep 3.4s infinite ease-in-out;
+    pointer-events: none;
+  }
+  @keyframes sheenSweep { 0%, 62% { left: -120%; } 100% { left: 160%; } }
+  .play-jewel-btn:hover { transform: translateY(-3px) scale(1.04); filter: brightness(1.06); }
+  .play-jewel-btn:active {
+    transform: translateY(4px) scale(0.98);
+    box-shadow: 0 3px 0 #7a3400, 0 8px 18px rgba(0, 14, 38, 0.5), 0 0 0 3px #fff4b8, 0 0 0 6px rgba(18, 10, 2, 0.82);
+  }
+
+  /* ==================== IN-GAME HUD (ULTRA-CLEAN) ==================== */
+  #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; display: none; }
+
+  /* Top-Left: Sculpted Medallion + Sleek Liquid Growth Bar + Floating Gem Hearts */
+  .hud-top-left {
+    position: absolute; top: 14px; left: 16px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+    pointer-events: auto;
+  }
+  .hero-capsule-row { display: flex; align-items: center; }
+  .avatar-medallion {
+    width: 68px; height: 68px; border-radius: 50%; z-index: 2; flex-shrink: 0;
+    background: radial-gradient(circle at 35% 26%, #6be9ff 0%, #0d74d1 58%, #072756 100%);
+    box-shadow:
+      0 6px 16px rgba(0, 10, 30, 0.55),
+      0 0 0 3px #ffd859,
+      0 0 0 5.5px rgba(8, 18, 38, 0.88),
+      inset 0 3px 6px rgba(255,255,255,0.58);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  #avatar-canvas { width: 64px; height: 64px; }
+  .growth-capsule {
+    margin-left: -18px; padding: 6px 14px 6px 24px;
+    width: 214px;
+    background: linear-gradient(180deg, rgba(16, 62, 132, 0.92) 0%, rgba(7, 28, 66, 0.96) 100%);
+    border-radius: 0 999px 999px 0;
+    box-shadow:
+      0 5px 14px rgba(0, 10, 30, 0.5),
+      0 0 0 2.5px #ffd859,
+      0 0 0 5px rgba(8, 18, 38, 0.85),
+      inset 0 2px 0 rgba(190, 238, 255, 0.4);
+    display: flex; align-items: center; gap: 9px;
+  }
+  .lv-badge {
+    font-size: 16px; font-weight: 900; color: #ffe866; white-space: nowrap;
+    text-shadow: 0 2px 0 #07142b; letter-spacing: 0.02em;
+  }
+  .growth-bar-outer {
+    position: relative; flex: 1; height: 16px;
+    background: rgba(4, 14, 34, 0.85); border-radius: 999px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.22);
+    overflow: hidden;
+  }
+  .growth-bar-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(180deg, #cbff59 0%, #4ae026 52%, #189919 100%);
+    box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.7), 0 0 10px rgba(74, 224, 38, 0.55);
+    transition: width 0.16s ease-out;
+  }
+  .growth-bar-fill.maxed {
+    background: linear-gradient(180deg, #fff59d 0%, #ffb700 55%, #e65100 100%);
+    box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.8), 0 0 12px rgba(255, 200, 40, 0.75);
+  }
+  .sub-status-row { display: flex; align-items: center; gap: 10px; margin-left: 16px; }
+  .hearts-row { display: inline-flex; align-items: center; gap: 5px; filter: drop-shadow(0 3px 3px rgba(0,10,28,0.65)); }
+  .heart-icon { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s; }
+  .heart-icon.empty { opacity: 0.22; transform: scale(0.82); filter: grayscale(1); }
+  .perk-icons { display: inline-flex; align-items: center; gap: 6px; }
+  .perk-orb {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #38bdf8, #073978);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45), 0 0 0 1.5px #ffd859;
+    display: inline-flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .perk-orb.ready { background: radial-gradient(circle at 35% 30%, #fff08a, #d97706); }
+  .perk-orb.cooling { opacity: 0.5; filter: saturate(0.2); }
+
+  /* Top-Center: Minimal Sleek Time + Score Crest (NO text clutter!) */
+  .hud-top-center {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .crest-strip {
+    display: inline-flex; align-items: center; gap: 14px;
+    padding: 7px 20px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(12, 46, 102, 0.88) 0%, rgba(6, 22, 54, 0.94) 100%);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      0 6px 18px rgba(0, 10, 30, 0.45),
+      0 0 0 2px rgba(255, 216, 89, 0.8),
+      0 0 0 4.5px rgba(7, 18, 38, 0.78),
+      inset 0 1.5px 0 rgba(255,255,255,0.38);
+  }
+  .crest-metric { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #07142b; }
+  .timer-val { font-size: 18px; color: #ffffff; }
+  .timer-val.urgent { color: #ff6262; animation: pulseUrgent 0.75s infinite; }
+  @keyframes pulseUrgent { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+  .score-val { font-size: 17px; color: #ffe866; }
+  .crest-sep { width: 1.5px; height: 16px; background: rgba(255, 216, 89, 0.32); border-radius: 2px; }
+
+  .combo-float {
+    padding: 3px 14px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe85e, #f97316);
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.55), 0 0 0 2px #fff6c2, 0 0 0 4px rgba(28, 10, 0, 0.8);
+    color: #260d00; font-size: 15px; font-weight: 900; letter-spacing: 0.04em;
+    opacity: 0; transform: scale(0.75); transition: opacity 0.15s, transform 0.16s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .combo-float.active { opacity: 1; transform: scale(1); }
+
+  /* Boss Bar: Shark Medallion + 3 Gleaming Sculpted Golden Armor Plates */
+  #boss-hud { display: none; align-items: center; }
+  .boss-medallion {
+    width: 58px; height: 58px; border-radius: 50%; z-index: 2; flex-shrink: 0;
+    background: radial-gradient(circle, #ef4444, #450a0a);
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.85), 0 0 0 3px #ffd859, 0 0 0 5.5px #180404;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  #boss-avatar-canvas { width: 54px; height: 54px; }
+  .boss-plaque-body {
+    margin-left: -14px; padding: 8px 18px 8px 24px;
+    background: linear-gradient(180deg, rgba(66, 12, 36, 0.94), rgba(24, 6, 22, 0.96));
+    border-radius: 0 999px 999px 0;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55), 0 0 0 2.5px #ff9d2e, 0 0 0 5px #160409;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .armor-plates { display: flex; align-items: center; gap: 9px; }
+  .armor-plate {
+    width: 38px; height: 22px;
+    background: linear-gradient(180deg, #fff59d 0%, #ffb300 58%, #b45309 100%);
+    clip-path: polygon(12% 0%, 88% 0%, 100% 45%, 78% 100%, 22% 100%, 0% 45%);
+    filter: drop-shadow(0 2px 5px rgba(255, 196, 36, 0.75));
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .armor-plate.broken { background: #334155; opacity: 0.22; transform: scale(0.75); filter: none; }
+  .boss-core-bar { display: none; width: 170px; height: 12px; border-radius: 999px; background: #1e1b4b; overflow: hidden; box-shadow: 0 0 0 2px #38f8ff; }
+  .boss-core-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #38f8ff, #ffe866); }
+
+  /* Subtle Cinematic Zone / Event Callout (NO clunky box!) */
+  #cinematic-callout {
+    position: absolute; top: 82px; left: 50%; transform: translateX(-50%) translateY(-8px);
+    font-size: 22px; font-weight: 900; letter-spacing: 0.14em; color: #fff6c2;
+    text-shadow: 0 3px 0 rgba(7, 18, 42, 0.92), 0 6px 20px rgba(0, 14, 40, 0.85);
+    opacity: 0; pointer-events: none; transition: opacity 0.35s, transform 0.35s;
+    white-space: nowrap;
+  }
+  #cinematic-callout.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #cinematic-callout.warn { color: #ffb86b; }
+
+  /* Top-Right: Single Clean Pause Orb */
+  .hud-top-right { position: absolute; top: 14px; right: 16px; pointer-events: auto; }
+
+  /* Bottom-Right: Pure Iconic Sapphire Dash Orb (NO text labels!) */
+  #dash-btn-wrap { position: absolute; bottom: 22px; right: 26px; pointer-events: auto; transition: left 0.2s, right 0.2s; }
+  #dash-btn-wrap.left-hand { right: auto; left: 26px; }
+  #dash-btn {
+    position: relative; width: 92px; height: 92px; border-radius: 50%; border: none; padding: 0;
+    background: radial-gradient(circle at 34% 24%, #8df0ff 0%, #1ea8ff 38%, #0a60c9 76%, #052c6b 100%);
+    box-shadow:
+      0 8px 24px rgba(0, 12, 38, 0.62),
+      0 0 22px rgba(56, 200, 255, 0.55),
+      0 0 0 3.5px #a8f4ff,
+      0 0 0 6.5px rgba(7, 18, 40, 0.88),
+      inset 0 5px 10px rgba(255,255,255,0.68),
+      inset 0 -6px 12px rgba(3, 24, 64, 0.65);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.1s cubic-bezier(0.34,1.56,0.64,1), filter 0.15s;
+  }
+  #dash-btn::before {
+    content: ""; position: absolute; top: 8px; left: 18px; right: 18px; height: 22px;
+    border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0));
+    pointer-events: none;
+  }
+  #dash-btn:hover { transform: scale(1.05); }
+  #dash-btn:active { transform: scale(0.92); }
+  #dash-btn.cooling { filter: saturate(0.32) brightness(0.74); }
+  #dash-btn svg.cd-ring { position: absolute; inset: -6px; width: 104px; height: 104px; transform: rotate(-90deg); pointer-events: none; }
+
+  /* ==================== OVERLAYS ==================== */
+  .overlay {
+    position: absolute; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(3, 18, 46, 0.54);
+    backdrop-filter: blur(6px);
+    padding: 18px;
+  }
+  .overlay.open { display: flex; }
+
+  /* Title Screen: Pure Cinematic Showcase (Zero text walls!) */
+  #title-screen {
+    background: linear-gradient(180deg, rgba(2, 42, 102, 0.06) 0%, rgba(2, 24, 62, 0.04) 60%, rgba(3, 18, 48, 0.38) 100%);
+    backdrop-filter: none;
+    flex-direction: column; justify-content: space-between;
+    padding: 20px 24px 28px;
+  }
+  .title-top-bar {
+    width: 100%; max-width: 1220px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .wallet-cluster { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .wallet-pill {
+    padding: 5px 16px 5px 7px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(10, 44, 96, 0.85), rgba(5, 22, 54, 0.92));
+    backdrop-filter: blur(10px);
+    box-shadow: 0 5px 14px rgba(0,10,30,0.45), 0 0 0 2px rgba(255, 216, 89, 0.8), 0 0 0 4px rgba(6,18,40,0.75);
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 18px; font-weight: 900; color: #ffe866; text-shadow: 0 2px 0 #07142b;
+    font-variant-numeric: tabular-nums;
+  }
+  #coin-icon-canvas { width: 32px; height: 32px; }
+  .best-mini {
+    display: none; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px;
+    background: rgba(6, 24, 58, 0.72); border: 1px solid rgba(255, 216, 89, 0.35);
+    font-size: 12px; font-weight: 800; color: #fde68a;
+  }
+  .title-nav-orbs { display: flex; gap: 14px; }
+
+  .title-center-stage {
+    display: flex; flex-direction: column; align-items: center; gap: 26px;
+    margin: auto;
+  }
+  .title-logo-img {
+    width: min(560px, 84vw); height: auto; display: block;
+    filter: drop-shadow(0 14px 24px rgba(0, 18, 48, 0.55));
+    animation: floatLogo 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes floatLogo { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-7px); } }
+
+  /* Whisper-clean 3-icon Mode Selector Dock */
+  .mode-dock {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px;
+    border-radius: 999px;
+    background: rgba(6, 26, 62, 0.76);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 8px 24px rgba(0, 10, 30, 0.45), 0 0 0 1.5px rgba(255, 222, 118, 0.38);
+  }
+  .mode-btn {
+    border: none; background: transparent; cursor: pointer;
+    padding: 8px 18px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 7px;
+    color: rgba(210, 236, 255, 0.78); font-size: 13px; font-weight: 800;
+    transition: all 0.16s ease;
+  }
+  .mode-btn:hover { color: #ffffff; background: rgba(255,255,255,0.08); }
+  .mode-btn.active {
+    background: linear-gradient(180deg, #ffe45e, #f59e0b);
+    color: #291100;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.75);
+  }
+
+  /* ==================== MODALS (VISUAL-FIRST, ZERO TEXT WALLS) ==================== */
+  .modal-card {
+    width: min(700px, 94vw); max-height: 88vh; overflow-y: auto;
+    padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 18px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,216,89,0.5) transparent;
+  }
+  .modal-card::-webkit-scrollbar { width: 6px; }
+  .modal-card::-webkit-scrollbar-thumb { background: rgba(255,216,89,0.5); border-radius: 999px; }
+  .modal-top {
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-heading {
+    margin: 0; font-size: 21px; font-weight: 900; color: #ffe866; letter-spacing: 0.06em;
+    text-shadow: 0 2px 0 rgba(6, 16, 36, 0.8);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .modal-badge {
+    font-size: 12px; font-weight: 800; color: #bae6fd;
+    padding: 3px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.3);
+  }
+
+  /* Pause: Minimap + 4 Icon Toggles + 3 Icon Actions */
+  #minimap-canvas {
+    width: 100%; height: 152px; border-radius: 16px; display: block;
+    border: 1.5px solid rgba(255, 216, 89, 0.48); background: #07224d;
+    box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
+  }
+  .icon-dock-row {
+    display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+  }
+  .icon-toggle-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .icon-micro-label { font-size: 11px; font-weight: 800; color: rgba(206, 232, 255, 0.78); }
+
+  /* Evolution: Big Visual Morph Cards + Compact Icon Stat Chips */
+  .evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+  .evo-card {
+    background: linear-gradient(180deg, rgba(18, 72, 146, 0.75) 0%, rgba(8, 32, 74, 0.9) 100%);
+    border: 2px solid rgba(125, 211, 252, 0.35); border-radius: 20px;
+    padding: 16px 14px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: transform 0.16s cubic-bezier(0.34,1.56,0.64,1), border-color 0.15s, box-shadow 0.15s;
+  }
+  .evo-card:hover { transform: translateY(-4px); border-color: rgba(255, 228, 94, 0.75); }
+  .evo-card.selected {
+    border-color: #ffe866;
+    background: linear-gradient(180deg, rgba(26, 98, 186, 0.92), rgba(10, 44, 98, 0.96));
+    box-shadow: 0 0 24px rgba(255, 224, 70, 0.32), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .evo-stage-box {
+    width: 152px; height: 98px; border-radius: 14px;
+    background: radial-gradient(circle, rgba(56, 212, 255, 0.42), rgba(6, 30, 72, 0.85));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .evo-name { font-size: 18px; font-weight: 900; color: #ffe866; }
+  .evo-stat-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(5, 18, 42, 0.7); border: 1px solid rgba(125, 211, 252, 0.35);
+    font-size: 13px; font-weight: 900; color: #e0f5ff;
+  }
+
+  /* Codex: Visual Specimen Sprite Gallery! */
+  .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .specimen-tile {
+    background: linear-gradient(180deg, rgba(14, 58, 122, 0.7), rgba(6, 26, 62, 0.9));
+    border: 1.5px solid rgba(125, 211, 252, 0.28); border-radius: 16px;
+    padding: 8px 6px 9px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    transition: transform 0.14s, border-color 0.14s, background 0.14s;
+  }
+  .specimen-tile:hover { transform: translateY(-2px); border-color: rgba(255, 224, 70, 0.65); }
+  .specimen-tile.active { border-color: #ffe866; background: linear-gradient(180deg, rgba(24, 88, 168, 0.88), rgba(10, 42, 92, 0.95)); }
+  .specimen-tile.mastered { border-color: rgba(255, 216, 89, 0.8); }
+  .specimen-canvas { width: 88px; height: 58px; }
+  .specimen-pips { display: flex; gap: 5px; align-items: center; }
+  .pip { width: 8px; height: 8px; border-radius: 50%; background: rgba(148, 163, 184, 0.28); }
+  .pip.seen { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+  .pip.eaten { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+  .pip.star { background: #ffe866; box-shadow: 0 0 6px #ffe866; }
+  .specimen-detail-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; border-radius: 14px;
+    background: rgba(5, 18, 44, 0.76); border: 1px solid rgba(255, 216, 89, 0.3);
+    font-size: 13px; color: #dbeafe; font-weight: 700;
+  }
+
+  /* Shop: Visual Swatch / Skin Preview Tiles */
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  .shop-tile {
+    background: linear-gradient(180deg, rgba(16, 62, 128, 0.72), rgba(7, 28, 66, 0.9));
+    border: 2px solid rgba(125, 211, 252, 0.3); border-radius: 18px;
+    padding: 12px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: transform 0.14s, border-color 0.14s;
+  }
+  .shop-tile:hover { transform: translateY(-2px); border-color: rgba(255, 224, 70, 0.7); }
+  .shop-tile.equipped { border-color: #ffe866; box-shadow: 0 0 18px rgba(255, 216, 89, 0.25); }
+  .shop-preview-canvas { width: 124px; height: 74px; border-radius: 12px; background: radial-gradient(circle, rgba(56,212,255,0.3), rgba(5,22,52,0.85)); }
+  .shop-price-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px;
+    background: rgba(5, 18, 44, 0.72); border: 1px solid rgba(255, 216, 89, 0.45);
+    font-size: 13px; font-weight: 900; color: #ffe866;
+  }
+  .shop-price-pill.owned { background: rgba(16, 185, 129, 0.25); border-color: #4ade80; color: #86efac; }
+
+  /* Result Screen: Dramatic Stars + Fish Showcase + 4 Clean Icon Tiles */
+  .stars-row { display: flex; justify-content: center; gap: 10px; }
+  .star-svg { width: 46px; height: 46px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+  .star-svg.off { opacity: 0.2; filter: grayscale(1); }
+  .result-showcase {
+    display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap;
+    padding: 10px 0 4px;
+  }
+  #result-fish-canvas {
+    width: 176px; height: 112px; border-radius: 18px;
+    background: radial-gradient(circle, rgba(56, 212, 255, 0.4), rgba(6, 26, 62, 0.85));
+    border: 1.5px solid rgba(255, 216, 89, 0.5);
+  }
+  .result-metrics {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  @media (max-width: 560px) { .result-metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric-tile {
+    background: rgba(6, 24, 56, 0.72); border: 1px solid rgba(125, 211, 252, 0.26);
+    border-radius: 16px; padding: 12px 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .metric-num { font-size: 20px; font-weight: 900; color: #ffe866; font-variant-numeric: tabular-nums; }
+  .metric-lbl { font-size: 11px; font-weight: 800; color: rgba(186, 230, 253, 0.78); }
+  .result-ribbon {
+    display: none; text-align: center; padding: 8px 14px; border-radius: 12px;
+    background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(74, 222, 128, 0.5);
+    color: #bbf7d0; font-size: 13px; font-weight: 800;
+  }
+  .result-tip {
+    display: none; text-align: center; padding: 8px 14px; border-radius: 12px;
+    background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(255, 216, 89, 0.45);
+    color: #fef3c7; font-size: 13px; font-weight: 800;
+  }
+
+  /* Resume Countdown & Minimal Gesture Icon Hint */
+  #resume-countdown {
+    position: absolute; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center;
+    background: rgba(3, 18, 46, 0.46); font-size: 96px; font-weight: 900; color: #ffe866;
+    -webkit-text-stroke: 3.5px #08152b; text-shadow: 0 8px 0 #08152b; pointer-events: none;
+  }
+  #gesture-cue {
+    position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+    z-index: 20; display: none; align-items: center; gap: 10px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(6, 26, 62, 0.82); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 216, 89, 0.65);
+    color: #fff6c2; font-size: 14px; font-weight: 800; pointer-events: none;
+  }
+
+  @media (max-width: 720px) {
+    .avatar-medallion { width: 54px; height: 54px; }
+    #avatar-canvas { width: 50px; height: 50px; }
+    .growth-capsule { width: 158px; padding: 5px 10px 5px 20px; }
+    #dash-btn { width: 78px; height: 78px; }
+    #dash-btn svg.cd-ring { width: 90px; height: 90px; }
+    .play-jewel-btn { height: 64px; padding: 0 36px 0 28px; font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-root">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div class="hero-capsule-row">
+        <div class="avatar-medallion"><canvas id="avatar-canvas" width="128" height="128"></canvas></div>
+        <div class="growth-capsule">
+          <span class="lv-badge" id="hud-lv">Lv.1</span>
+          <div class="growth-bar-outer"><div class="growth-bar-fill" id="hud-growth-fill"></div></div>
+        </div>
+      </div>
+      <div class="sub-status-row">
+        <div class="hearts-row" id="hud-hearts"></div>
+        <div class="perk-icons" id="hud-perks"></div>
+      </div>
+    </div>
+
+    <div class="hud-top-center">
+      <div class="crest-strip">
+        <span class="crest-metric">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#bae6fd" stroke-width="2.4"/><path d="M12 9v4l2.8 1.8M9.5 2h5" stroke="#ffe866" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span class="timer-val" id="hud-timer">06:00</span>
+        </span>
+        <span class="crest-sep"></span>
+        <span class="crest-metric">
+          <svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z" fill="#ffe866" stroke="#7c2d12" stroke-width="1.5"/></svg>
+          <span class="score-val" id="hud-score">0</span>
+        </span>
+      </div>
+      <div class="combo-float" id="hud-combo">×1.5</div>
+      <div id="boss-hud">
+        <div class="boss-medallion"><canvas id="boss-avatar-canvas" width="108" height="108"></canvas></div>
+        <div class="boss-plaque-body">
+          <div class="armor-plates" id="boss-plates">
+            <div class="armor-plate"></div>
+            <div class="armor-plate"></div>
+            <div class="armor-plate"></div>
+          </div>
+          <div class="boss-core-bar" id="boss-core-bar"><div class="boss-core-fill" id="boss-core-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cinematic-callout">珊瑚浅滩</div>
+
+    <div class="hud-top-right">
+      <button class="orb-btn" id="btn-pause" aria-label="暂停" title="暂停">
+        <svg width="20" height="22" viewBox="0 0 22 24" fill="none">
+          <rect x="2" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
+          <rect x="13.5" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="dash-btn-wrap">
+      <button id="dash-btn" aria-label="冲刺" title="冲刺">
+        <svg class="cd-ring" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4.5"/>
+          <circle id="dash-cd-arc" cx="50" cy="50" r="46" fill="none" stroke="#ffe866" stroke-width="5"
+                  stroke-dasharray="289.02" stroke-dashoffset="0" stroke-linecap="round"/>
+        </svg>
+        <svg width="48" height="30" viewBox="0 0 48 30" fill="none">
+          <path d="M2 10h12M0 15h14M3 20h11" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M20 15c5-10 16-11 26-1-10 10-21 9-26-1z" fill="#ffffff"/>
+          <path d="M20 15l-6.5-7v14L20 15z" fill="#ffffff"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="gesture-cue"></div>
+  <div id="resume-countdown">3</div>
+
+  <!-- ==================== TITLE SCREEN (PURE CINEMA) ==================== -->
+  <div class="overlay open" id="title-screen">
+    <div class="title-top-bar">
+      <div class="wallet-cluster">
+        <div class="wallet-pill">
+          <canvas id="coin-icon-canvas" width="64" height="64"></canvas>
+          <span id="wallet-shells">0</span>
+        </div>
+        <div class="best-mini" id="best-mini">
+          <svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z" fill="#ffe866"/></svg>
+          <span id="best-score-mini">0</span>
+        </div>
+      </div>
+
+      <div class="title-nav-orbs">
+        <button class="orb-btn" id="btn-open-codex" aria-label="图鉴" title="海洋图鉴">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M4 6.5C4 5.1 5.1 4 6.5 4H12c1.4 0 2 .8 2 2v16c0-.8-.8-1.5-2-1.5H6.5C5.1 20.5 4 19.6 4 18.2V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M24 6.5C24 5.1 22.9 4 21.5 4H16c-1.4 0-2 .8-2 2v16c0-.8.8-1.5 2-1.5h5.5c1.4 0 2.5-.9 2.5-2.3V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+            <circle cx="9.2" cy="11.5" r="2.2" fill="#ffe866"/>
+            <path d="M17.5 11.5h3.5M17.5 15h2.5" stroke="#ffe866" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="orb-btn" id="btn-open-shop" aria-label="外观" title="外观工坊">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M4 19l2-10 5 4 3-7 3 7 5-4 2 10H4z" fill="#ffe866" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="5" y="21" width="18" height="3" rx="1.5" fill="#fff"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="title-center-stage">
+      <img id="title-logo-img" class="title-logo-img" alt="大鱼吃小鱼" />
+      <button class="play-jewel-btn" id="btn-start-game">
+        <svg width="26" height="28" viewBox="0 0 26 28" fill="none">
+          <path d="M4 3.5c0-1.6 1.8-2.6 3.2-1.7l17 10.5c1.3.8 1.3 2.6 0 3.4l-17 10.5C5.8 27.1 4 26.1 4 24.5v-21z" fill="#2b1200"/>
+        </svg>
+        <span>开始</span>
+      </button>
+    </div>
+
+    <div style="display:flex;justify-content:center;width:100%;">
+      <div class="mode-dock" id="mode-tabs">
+        <button class="mode-btn active" data-mode="standard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 1.5M9.5 2h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span>挑战</span>
+        </button>
+        <button class="mode-btn" data-mode="endless">
+          <svg width="18" height="16" viewBox="0 0 28 18" fill="none"><path d="M8.5 14C5.5 14 3 11.8 3 9s2.5-5 5.5-5c3.2 0 5.5 5 5.5 5s2.3 5 5.5 5c3 0 5.5-2.2 5.5-5s-2.5-5-5.5-5c-3.2 0-5.5 5-5.5 5s-2.3 5-5.5 5z" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span>无尽</span>
+        </button>
+        <button class="mode-btn" data-mode="daily">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span>每日</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EVOLUTION MODAL ==================== -->
+  <div class="overlay" id="evo-modal">
+    <div class="glass-panel modal-card">
+      <div class="modal-top">
+        <h2 class="modal-heading" id="evo-modal-title">进化形态</h2>
+        <span class="modal-badge" id="evo-tier-badge">Lv.3</span>
+      </div>
+      <div class="evo-grid" id="evo-options"></div>
+      <div style="display:flex;justify-content:center;">
+        <button class="orb-btn gold lg" id="btn-confirm-evo" aria-label="确认" disabled style="opacity:0.45;">
+          <svg width="32" height="32" viewBox="0 0 28 28" fill="none"><path d="M5 14.5l6.5 6.5L23 8" stroke="#2b1200" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MODAL (ICON DOCK) ==================== -->
+  <div class="overlay" id="pause-modal">
+    <div class="glass-panel modal-card" style="width:min(620px, 94vw);">
+      <div class="modal-top">
+        <h2 class="modal-heading" id="pause-zone-heading">珊瑚浅滩</h2>
+        <span class="modal-badge" id="pause-coord-badge">1.5W</span>
+      </div>
+
+      <canvas id="minimap-canvas" width="700" height="160"></canvas>
+
+      <div class="icon-dock-row">
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn" id="opt-sound" aria-label="音效">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+          <span class="icon-micro-label">音效</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn dim" id="opt-hand" aria-label="左右手">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="icon-micro-label" id="lbl-hand">右手</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn" id="opt-shake" aria-label="震动">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="16" rx="2.5" stroke="currentColor" stroke-width="2.2"/><path d="M3 8v8M21 8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+          <span class="icon-micro-label">震动</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn dim" id="opt-flash" aria-label="柔光">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="icon-micro-label">柔光</span>
+        </div>
+      </div>
+
+      <div class="icon-dock-row" style="padding-top:4px;gap:26px;">
+        <button class="orb-btn danger" id="btn-quit-run" aria-label="返回首页" title="返回首页">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
+        </button>
+        <button class="orb-btn gold lg" id="btn-resume" aria-label="继续" title="继续">
+          <svg width="28" height="30" viewBox="0 0 26 28" fill="none"><path d="M5 3.5c0-1.5 1.7-2.4 3-1.6l15.5 9.8c1.2.8 1.2 2.5 0 3.3L8 24.8c-1.3.8-3-.1-3-1.6V3.5z" fill="#2b1200"/></svg>
+        </button>
+        <button class="orb-btn" id="btn-restart-from-pause" aria-label="重开" title="重新开始">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RESULT MODAL ==================== -->
+  <div class="overlay" id="result-modal">
+    <div class="glass-panel modal-card" style="width:min(600px, 94vw);">
+      <div class="stars-row" id="result-stars"></div>
+      <div style="text-align:center;">
+        <h2 class="modal-heading" id="result-title" style="justify-content:center;font-size:24px;">完美通关</h2>
+      </div>
+
+      <div class="result-showcase">
+        <canvas id="result-fish-canvas" width="352" height="224"></canvas>
+      </div>
+
+      <div class="result-metrics" id="result-stats"></div>
+      <div class="result-ribbon" id="result-revenge-box"></div>
+      <div class="result-tip" id="result-tip-box"></div>
+
+      <div class="icon-dock-row" style="gap:28px;padding-top:4px;">
+        <button class="orb-btn" id="btn-result-home" aria-label="首页" title="首页">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
+        </button>
+        <button class="orb-btn gold lg" id="btn-result-retry" aria-label="再来一局" title="再来一局">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="#2b1200" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CODEX SPRITE GALLERY ==================== -->
+  <div class="overlay" id="codex-modal">
+    <div class="glass-panel modal-card">
+      <div class="modal-top">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <h2 class="modal-heading">海洋图鉴</h2>
+          <span class="modal-badge" id="codex-progress">0 / 37</span>
+        </div>
+        <button class="orb-btn" id="btn-close-codex" style="width:42px;height:42px;" aria-label="关闭">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="codex-grid" id="codex-grid"></div>
+      <div class="specimen-detail-bar" id="codex-detail-bar">
+        <span style="color:#ffe866;">点击任意生物图标查看线索</span>
+        <span style="display:inline-flex;gap:10px;font-size:11px;color:#93c5fd;">
+          <span><span class="pip seen" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>见过</span>
+          <span><span class="pip eaten" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>吃过</span>
+          <span><span class="pip star" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>探索</span>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WARDROBE / SHOP MODAL ==================== -->
+  <div class="overlay" id="shop-modal">
+    <div class="glass-panel modal-card">
+      <div class="modal-top">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <h2 class="modal-heading">外观工坊</h2>
+          <div class="wallet-pill" style="padding:3px 12px 3px 6px;font-size:15px;">
+            <canvas id="shop-coin-canvas" width="48" height="48" style="width:24px;height:24px;"></canvas>
+            <span id="shop-shells">0</span>
+          </div>
+        </div>
+        <button class="orb-btn" id="btn-close-shop" style="width:42px;height:42px;" aria-label="关闭">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ASSET_DATA_SCRIPT_PLACEHOLDER -->
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. HAND-PAINTED ART ATLAS & SPRITE SHEET LOADER
+     ========================================================= */
+  const ASSET_URLS = window.__EMBEDDED_ASSETS__ || {
+    world: './assets/world_sheet.webp',
+    heroBoss: './assets/hero_boss.webp',
+    extra: './assets/extra_creatures.webp',
+    bgShallows: './assets/bg_shallows.webp',
+    bgKelp: './assets/bg_kelp.webp',
+    bgRuins: './assets/bg_ruins.webp',
+    titleLogo: './assets/title_logo.webp'
+  };
+
+  document.getElementById('title-logo-img').src = ASSET_URLS.titleLogo;
+
+  const IMG = {};
+  Object.keys(ASSET_URLS).forEach(k => {
+    const im = new Image();
+    im.onload = () => {
+      if (k === 'world') drawCoinIcons();
+      if (k === 'heroBoss' || k === 'extra') { renderAvatarCanvas(); renderBossAvatarCanvas(); }
+    };
+    im.src = ASSET_URLS[k];
+    IMG[k] = im;
+  });
+
+  const WORLD_SPRITES = {
+    silver:     [16, 87, 34, 17],
+    flying:     [61, 77, 50, 32],
+    yellowtail: [121, 67, 59, 45],
+    pinkfish:   [188, 59, 71, 56],
+    clownfish:  [266, 59, 72, 56],
+    purple:     [347, 51, 94, 65],
+    puffer:     [449, 47, 89, 70],
+    golden:     [546, 30, 97, 90],
+    barracuda:  [649, 44, 156, 68],
+    angler:     [810, 8, 206, 120],
+    reefCluster1: [8, 129, 219, 106],
+    reefCluster2: [236, 133, 178, 100],
+    reefCluster3: [420, 135, 207, 97],
+    coralOrange:  [632, 145, 82, 79],
+    coralPurple:  [719, 150, 71, 74],
+    coralYellow:  [796, 152, 66, 72],
+    coralBlue:    [867, 150, 65, 74],
+    coralPink:    [936, 149, 80, 75],
+    kelp1: [8, 243, 86, 81],   kelp2: [92, 243, 76, 81],  kelp3: [168, 243, 62, 81], kelp4: [233, 244, 80, 79],
+    kelp5: [318, 243, 60, 80], kelp6: [385, 261, 50, 62], kelp7: [441, 243, 67, 80], kelp8: [514, 243, 54, 79],
+    rock1: [581, 239, 168, 79], rock2: [757, 250, 132, 69], rock3: [900, 244, 110, 41],
+    sandPatch: [7, 330, 220, 87], starfish: [237, 347, 64, 55], shell1: [309, 344, 64, 59], shell2: [381, 344, 73, 58],
+    clamClosed: [530, 353, 67, 45], clamOpen: [606, 333, 83, 73], pearl: [702, 352, 47, 47], shellCoin: [914, 343, 62, 60],
+    bubble1: [10, 444, 43, 41], splash: [513, 443, 76, 44], swirl: [596, 429, 84, 61],
+    lightRays: [775, 419, 112, 79], bgSchool: [893, 428, 121, 61]
+  };
+  const HERO_SPRITES = {
+    heroLv1: [113, 57, 281, 187], heroLv5: [553, 29, 395, 227],
+    heroSailfish: [39, 310, 457, 220], bossShark: [530, 300, 455, 259]
+  };
+  const EXTRA_SPRITES = {
+    heroPuffer: [79, 38, 311, 241], reefShark: [491, 48, 470, 216],
+    seaTurtle: [77, 336, 353, 204], jellyfish: [559, 309, 343, 234]
+  };
+
+  function drawSprite(targetCtx, img, box, cx, cy, drawW, drawH) {
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    targetCtx.drawImage(img, box[0], box[1], box[2], box[3], cx - drawW * 0.5, cy - drawH * 0.5, drawW, drawH);
+    return true;
+  }
+  function drawCoinIcons() {
+    ['coin-icon-canvas', 'shop-coin-canvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const cctx = c.getContext('2d');
+      cctx.clearRect(0, 0, c.width, c.height);
+      drawSprite(cctx, IMG.world, WORLD_SPRITES.shellCoin, c.width / 2, c.height / 2, c.width * 0.9, c.height * 0.88);
+    });
+  }
+
+  /* =========================================================
+     2. GDD TABLES & PERSISTENT SAVE
+     ========================================================= */
+  const W = 960, H = 540, WORLD_W = 18 * W, WORLD_H = 4 * H, STANDARD_DURATION = 360;
+
+  const STAGES = [
+    { id: 1, name: '一阶 · 鱼苗',     req: 0,   next: 20,  len: 1.0, speed: 0.20 * W, turnDeg: 420, camW: 1.00 * W },
+    { id: 2, name: '二阶 · 礁鱼',     req: 20,  next: 80,  len: 1.5, speed: 0.21 * W, turnDeg: 380, camW: 1.24 * W },
+    { id: 3, name: '三阶 · 猎手',     req: 80,  next: 200, len: 2.2, speed: 0.22 * W, turnDeg: 330, camW: 1.50 * W },
+    { id: 4, name: '四阶 · 掠食者',   req: 200, next: 400, len: 3.3, speed: 0.23 * W, turnDeg: 290, camW: 1.76 * W },
+    { id: 5, name: '五阶 · 海洋霸主', req: 400, next: 400, len: 5.0, speed: 0.24 * W, turnDeg: 250, camW: 2.00 * W }
+  ];
+
+  const EVO_TIER3 = [
+    { id: 'streamline', name: '流线鳍', stat: '冲刺 2.2s', icon: 'bolt' },
+    { id: 'spiny',      name: '刺甲',   stat: '护盾 35s',  icon: 'shield' },
+    { id: 'widejaw',    name: '宽颚',   stat: '咬合 +35%', icon: 'bite' }
+  ];
+  const EVO_TIER4 = [
+    { id: 'sharpturn',  name: '急转',   stat: '转身 ×2',   icon: 'turn' },
+    { id: 'tracker',    name: '追踪',   stat: '连吃 2.5s', icon: 'eye' }
+  ];
+
+  const SPECIES = {
+    silver:     { id: 'silver',     name: '银鱼',     len: 0.6, growth: 4,  edible: true,  clue: '连吃 5 条银鱼触发高倍分' },
+    yellowtail: { id: 'yellowtail', name: '黄尾彩鱼', len: 1.1, growth: 8,  edible: true,  clue: '浅滩绕礁时截住吞食' },
+    flying:     { id: 'flying',     name: '飞鱼',     len: 1.7, growth: 12, edible: true,  clue: '顺流加速后停顿时吞食' },
+    purple:     { id: 'purple',     name: '紫斑鱼',   len: 1.8, growth: 15, edible: true,  clue: '在巨藻岔路出口截住鱼群' },
+    barracuda:  { id: 'barracuda',  name: '梭鱼',     len: 2.6, growth: 25, edible: true,  clue: '四阶后反杀标记过的旧敌' },
+    silverback: { id: 'silverback', name: '银背梭鱼', len: 3.6, growth: 35, edible: true,  clue: '等梭鱼吞食 3 条小鱼蜕变后反吃' },
+    puffer:     { id: 'puffer',     name: '河豚',     len: 2.4, growth: 20, edible: true,  clue: '待其泄气 3 秒窗口吞食' },
+    golden:     { id: 'golden',     name: '金鳞鱼',   len: 1.6, growth: 30, edible: true,  clue: '金鳞迁徙事件中追上吞食' },
+    reefshark:  { id: 'reefshark',  name: '礁鲨',     len: 4.0, growth: 45, edible: true,  clue: '五阶后正面反吃遗迹礁鲨' },
+    eel:        { id: 'eel',        name: '深海巨怪', len: 6.2, growth: 0,  edible: false, clue: '红眼亮起时避开洞口突袭' },
+    jellyfish:  { id: 'jellyfish',  name: '发光水母', len: 2.0, growth: 0,  edible: false, clue: '绕开发光触须减速区域' },
+    octopus:    { id: 'octopus',    name: '章鱼',     len: 2.2, growth: 0,  edible: false, clue: '借章鱼墨幕甩开追击者' },
+    turtle:     { id: 'turtle',     name: '海龟',     len: 3.0, growth: 0,  edible: false, clue: '跟随海龟寻找珍珠贝' },
+    boss:       { id: 'boss',       name: '深海霸主', len: 8.0, growth: 0,  edible: false, clue: '诱撞石柱破三甲后吞食核心' }
+  };
+
+  const COSMETICS = [
+    { id: 'trail_bubble', type: 'trail', name: '晴空泡', price: 0,   colors: ['#e0f2fe', '#38bdf8'] },
+    { id: 'trail_gold',   type: 'trail', name: '金鳞光', price: 90,  colors: ['#fef08a', '#f59e0b'] },
+    { id: 'trail_coral',  type: 'trail', name: '珊瑚虹', price: 120, colors: ['#f472b6', '#22d3ee'] },
+    { id: 'skin_classic', type: 'skin',  name: '珊瑚橙', price: 0,   colors: ['#ff9124', '#1d4ed8'], filter: 'none' },
+    { id: 'skin_jade',    type: 'skin',  name: '翡翠光', price: 180, colors: ['#10b981', '#1d4ed8'], filter: 'hue-rotate(95deg) saturate(1.08)' },
+    { id: 'skin_royal',   type: 'skin',  name: '鎏金鳞', price: 225, colors: ['#fbbf24', '#1e40af'], filter: 'hue-rotate(18deg) brightness(1.1) saturate(1.25)' }
+  ];
+
+  const ZONES = [
+    { id: 'reef',  name: '珊瑚浅滩', start: 0,      end: 6 * W },
+    { id: 'kelp',  name: '海藻森林', start: 6 * W,  end: 12 * W },
+    { id: 'ruins', name: '深海遗迹', start: 12 * W, end: 18 * W }
+  ];
+
+  const SAVE_KEY = 'big_fish_gdd_save_v1';
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        return {
+          shells: d.shells || 0,
+          owned: Array.isArray(d.owned) ? d.owned : ['trail_bubble', 'skin_classic'],
+          equippedTrail: d.equippedTrail || 'trail_bubble',
+          equippedSkin: d.equippedSkin || 'skin_classic',
+          codex: d.codex || {},
+          bestScore: d.bestScore || 0, bestStars: d.bestStars || 0,
+          bestClearTime: d.bestClearTime || null, lastRecord: d.lastRecord || null,
+          settings: Object.assign({ sound: true, leftHand: false, shake: true, reduceFlash: false }, d.settings || {})
+        };
+      }
+    } catch (e) {}
+    return {
+      shells: 0, owned: ['trail_bubble', 'skin_classic'], equippedTrail: 'trail_bubble', equippedSkin: 'skin_classic',
+      codex: {}, bestScore: 0, bestStars: 0, bestClearTime: null, lastRecord: null,
+      settings: { sound: true, leftHand: false, shake: true, reduceFlash: false }
+    };
+  }
+  const SAVE = loadSave();
+  function persistSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+  function markCodex(speciesId, field) {
+    if (!SPECIES[speciesId]) return;
+    if (!SAVE.codex[speciesId]) SAVE.codex[speciesId] = { seen: false, eaten: false, special: false };
+    if (!SAVE.codex[speciesId][field]) { SAVE.codex[speciesId][field] = true; persistSave(); }
+  }
+
+  /* =========================================================
+     3. PROCEDURAL WEB AUDIO
+     ========================================================= */
+  class SoundEngine {
+    constructor() { this.ctx = null; this.enabled = SAVE.settings.sound; }
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return this.ctx;
+    }
+    playEat(combo = 1, isBig = false) {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, baseFreq = (isBig ? 240 : 340) * Math.pow(1.055, Math.min(combo - 1, 14));
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(baseFreq * 0.72, now); osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.085);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(isBig ? 0.24 : 0.16, now + 0.015); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.14);
+    }
+    playDash() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(420, now + 0.09); osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.14, now + 0.03); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.27);
+    }
+    playEvolve() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [392, 493.88, 587.33, 783.99].forEach((freq, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; const t = now + i * 0.07;
+        osc.frequency.setValueAtTime(freq, t); gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.15, t + 0.03); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.46);
+      });
+    }
+    playHurt() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(52, now + 0.24);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.28);
+    }
+    playShieldBlock() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(620, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.21);
+    }
+    playWarning(pan = 0) {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(115, now); osc.frequency.exponentialRampToValueAtTime(75, now + 0.22);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.14, now + 0.04); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); osc.connect(gain).connect(p).connect(ctx.destination); }
+      else osc.connect(gain).connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.26);
+    }
+    playArmorBreak() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [220, 330, 520].forEach((f, idx) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sawtooth' : 'square'; osc.frequency.setValueAtTime(f, now); osc.frequency.exponentialRampToValueAtTime(f * 0.4, now + 0.35);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.39);
+      });
+    }
+    playHeal() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((f, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'sine'; const t = now + i * 0.06; osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.3);
+      });
+    }
+    playVictory() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; const t = now + i * 0.1; osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.18, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+        osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.68);
+      });
+    }
+  }
+  const SFX = new SoundEngine();
+
+  function wrapX(x) { let r = x % WORLD_W; return r < 0 ? r + WORLD_W : r; }
+  function wrapDeltaX(fromX, toX) { let d = toX - fromX; if (d > WORLD_W * 0.5) d -= WORLD_W; if (d < -WORLD_W * 0.5) d += WORLD_W; return d; }
+  function wrapDistSq(x1, y1, x2, y2) { const dx = wrapDeltaX(x1, x2), dy = y2 - y1; return dx * dx + dy * dy; }
+  function clamp(v, min, max) { return v < min ? min : (v > max ? max : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function angleDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+  function seededRandom(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function getZoneAt(x) { const wx = wrapX(x); return wx < 6 * W ? ZONES[0] : wx < 12 * W ? ZONES[1] : ZONES[2]; }
+  function lenToPx(len) { return len * 68; }
+
+  /* =========================================================
+     4. SPRITE ENTITY RENDERERS
+     ========================================================= */
+  function getPlayerSpriteSpec(stageId, evoTier3) {
+    if (evoTier3 === 'streamline') return { img: IMG.heroBoss, box: HERO_SPRITES.heroSailfish, scaleMul: 1.48 };
+    if (evoTier3 === 'spiny')      return { img: IMG.extra,    box: EXTRA_SPRITES.heroPuffer,  scaleMul: 1.26 };
+    if (stageId >= 3)              return { img: IMG.heroBoss, box: HERO_SPRITES.heroLv5,      scaleMul: 1.38 };
+    return                                { img: IMG.heroBoss, box: HERO_SPRITES.heroLv1,      scaleMul: 1.32 };
+  }
+
+  function drawPlayerFish(targetCtx, opts) {
+    const { pxLen, angle, swimPhase, mouthOpen = 0, evoTier3 = null, skinId = 'skin_classic', shieldReady = false, hitFlash = 0, evoGlow = 0, stageId = 1, isDashing = false } = opts;
+    const spec = getPlayerSpriteSpec(stageId, evoTier3);
+    const drawW = pxLen * spec.scaleMul, drawH = drawW * (spec.box[3] / spec.box[2]);
+    const skin = COSMETICS.find(c => c.id === skinId) || COSMETICS[3];
+
+    targetCtx.save();
+    targetCtx.rotate(angle);
+    if (Math.cos(angle) < 0) targetCtx.scale(1, -1);
+
+    const swimSq = Math.sin(swimPhase) * (isDashing ? 0.08 : 0.045);
+    const bitePop = 1 + mouthOpen * 0.14;
+    targetCtx.scale((1 + swimSq) * bitePop, (1 - swimSq * 0.7) * bitePop);
+    targetCtx.rotate(Math.sin(swimPhase * 0.5) * 0.04);
+
+    if (evoGlow > 0) {
+      const gr = targetCtx.createRadialGradient(0, 0, drawW * 0.12, 0, 0, drawW * 0.85);
+      gr.addColorStop(0, `rgba(255, 244, 140, ${0.8 * evoGlow})`); gr.addColorStop(1, 'rgba(255, 196, 20, 0)');
+      targetCtx.fillStyle = gr; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.85, 0, Math.PI * 2); targetCtx.fill();
+    }
+    if (shieldReady) {
+      targetCtx.save();
+      targetCtx.strokeStyle = 'rgba(255, 230, 80, 0.92)'; targetCtx.fillStyle = 'rgba(255, 240, 120, 0.16)';
+      targetCtx.lineWidth = 3.5; targetCtx.setLineDash([9, 6]);
+      targetCtx.beginPath(); targetCtx.ellipse(0, 0, drawW * 0.58, drawH * 0.62, 0, 0, Math.PI * 2);
+      targetCtx.fill(); targetCtx.stroke(); targetCtx.setLineDash([]); targetCtx.restore();
+    }
+    if (isDashing) {
+      targetCtx.save(); targetCtx.strokeStyle = 'rgba(220, 248, 255, 0.85)'; targetCtx.lineWidth = 3; targetCtx.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) { targetCtx.beginPath(); targetCtx.moveTo(-drawW * 0.48, i * drawH * 0.22); targetCtx.lineTo(-drawW * 0.88 - Math.abs(i) * 14, i * drawH * 0.26); targetCtx.stroke(); }
+      targetCtx.restore();
+    }
+
+    if (hitFlash > 0) targetCtx.filter = 'brightness(2.2) contrast(1.1)';
+    else if (skin.filter && skin.filter !== 'none') targetCtx.filter = skin.filter;
+    drawSprite(targetCtx, spec.img, spec.box, 0, 0, drawW, drawH);
+    targetCtx.filter = 'none';
+
+    if (mouthOpen > 0.25) {
+      targetCtx.save(); targetCtx.translate(drawW * 0.36, -drawH * 0.32);
+      targetCtx.fillStyle = '#ffe135'; targetCtx.strokeStyle = '#091326'; targetCtx.lineWidth = 2.4;
+      [[-0.35, 1], [0.22, 0.88]].forEach(([rot, sc]) => {
+        targetCtx.save(); targetCtx.rotate(rot);
+        targetCtx.beginPath(); targetCtx.moveTo(0, 0); targetCtx.lineTo(-4 * sc, -22 * sc); targetCtx.lineTo(5 * sc, -24 * sc); targetCtx.closePath();
+        targetCtx.fill(); targetCtx.stroke(); targetCtx.restore();
+      });
+      targetCtx.restore();
+    }
+    targetCtx.restore();
+  }
+
+  function getSpeciesSpecimenVisual(spId) {
+    if (spId === 'silver')     return { img: IMG.world,    box: WORLD_SPRITES.silver };
+    if (spId === 'yellowtail') return { img: IMG.world,    box: WORLD_SPRITES.yellowtail };
+    if (spId === 'flying')     return { img: IMG.world,    box: WORLD_SPRITES.flying };
+    if (spId === 'purple')     return { img: IMG.world,    box: WORLD_SPRITES.purple };
+    if (spId === 'barracuda')  return { img: IMG.world,    box: WORLD_SPRITES.barracuda };
+    if (spId === 'silverback') return { img: IMG.world,    box: WORLD_SPRITES.barracuda, filter: 'brightness(1.28) saturate(0.6)' };
+    if (spId === 'puffer')     return { img: IMG.extra,    box: EXTRA_SPRITES.heroPuffer };
+    if (spId === 'golden')     return { img: IMG.world,    box: WORLD_SPRITES.golden, filter: 'sepia(0.5) saturate(2.3) brightness(1.15)' };
+    if (spId === 'reefshark')  return { img: IMG.extra,    box: EXTRA_SPRITES.reefShark };
+    if (spId === 'eel')        return { img: IMG.world,    box: WORLD_SPRITES.angler };
+    if (spId === 'jellyfish')  return { img: IMG.extra,    box: EXTRA_SPRITES.jellyfish };
+    if (spId === 'turtle')     return { img: IMG.extra,    box: EXTRA_SPRITES.seaTurtle };
+    if (spId === 'boss')       return { img: IMG.heroBoss, box: HERO_SPRITES.bossShark };
+    return null;
+  }
+
+  function drawNpcFish(targetCtx, f) {
+    const pxLen = lenToPx(f.len);
+    targetCtx.save();
+    targetCtx.translate(f.drawX, f.y);
+
+    if (f.species === 'jellyfish') {
+      const pulse = Math.sin(f.anim * 3.0) * 0.08, w = pxLen * 1.15, h = w * (EXTRA_SPRITES.jellyfish[3] / EXTRA_SPRITES.jellyfish[2]);
+      targetCtx.scale(1 + pulse, 1 - pulse * 0.7); drawSprite(targetCtx, IMG.extra, EXTRA_SPRITES.jellyfish, 0, 0, w, h);
+      targetCtx.restore(); return;
+    }
+    if (f.species === 'octopus') {
+      const r = pxLen * 0.36;
+      targetCtx.strokeStyle = '#091326'; targetCtx.lineWidth = 9; targetCtx.lineCap = 'round';
+      for (let i = -2; i <= 2; i++) {
+        targetCtx.beginPath(); targetCtx.moveTo(i * r * 0.28, r * 0.32); targetCtx.quadraticCurveTo(i * r * 0.55 + Math.sin(f.anim * 4 + i) * 12, r * 1.05, i * r * 0.72, r * 1.35); targetCtx.stroke();
+        targetCtx.strokeStyle = '#d946ef'; targetCtx.lineWidth = 5; targetCtx.stroke(); targetCtx.strokeStyle = '#091326'; targetCtx.lineWidth = 9;
+      }
+      const oGrad = targetCtx.createRadialGradient(-r * 0.2, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
+      oGrad.addColorStop(0, '#f472b6'); oGrad.addColorStop(1, '#9333ea');
+      targetCtx.fillStyle = oGrad; targetCtx.strokeStyle = '#091326'; targetCtx.lineWidth = 3.5;
+      targetCtx.beginPath(); targetCtx.ellipse(0, -r * 0.15, r * 0.9, r * 0.85, 0, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+      [-0.3, 0.3].forEach(ex => {
+        targetCtx.fillStyle = '#fff'; targetCtx.beginPath(); targetCtx.arc(ex * r, r * 0.08, r * 0.24, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+        targetCtx.fillStyle = '#091326'; targetCtx.beginPath(); targetCtx.arc(ex * r, r * 0.08, r * 0.11, 0, Math.PI * 2); targetCtx.fill();
+      });
+      targetCtx.restore(); return;
+    }
+    if (f.species === 'turtle') {
+      targetCtx.rotate(f.angle); if (Math.cos(f.angle) < 0) targetCtx.scale(1, -1);
+      const bob = Math.sin(f.anim * 3.5) * 0.05; targetCtx.scale(1 + bob, 1 - bob * 0.6);
+      const w = pxLen * 1.12, h = w * (EXTRA_SPRITES.seaTurtle[3] / EXTRA_SPRITES.seaTurtle[2]);
+      drawSprite(targetCtx, IMG.extra, EXTRA_SPRITES.seaTurtle, 0, 0, w, h);
+      targetCtx.restore(); return;
+    }
+    if (f.species === 'eel') {
+      targetCtx.rotate(f.angle); if (Math.cos(f.angle) < 0) targetCtx.scale(1, -1);
+      if (f.state === 'warn' || f.state === 'idle') {
+        targetCtx.fillStyle = `rgba(255, 59, 48, ${f.state === 'warn' ? 1 : 0.4})`;
+        targetCtx.shadowColor = '#ef4444'; targetCtx.shadowBlur = f.state === 'warn' ? 20 : 6;
+        targetCtx.beginPath(); targetCtx.arc(16, -9, 6.5, 0, Math.PI * 2); targetCtx.arc(16, 9, 6.5, 0, Math.PI * 2); targetCtx.fill(); targetCtx.shadowBlur = 0;
+      }
+      if (f.extendPx > 14) { const w = 240, h = w * (WORLD_SPRITES.angler[3] / WORLD_SPRITES.angler[2]); drawSprite(targetCtx, IMG.world, WORLD_SPRITES.angler, f.extendPx - 40, 0, w, h); }
+      targetCtx.restore(); return;
+    }
+
+    targetCtx.rotate(f.angle); if (Math.cos(f.angle) < 0) targetCtx.scale(1, -1);
+    const swimPulse = Math.sin(f.anim * 7.5) * 0.045;
+    let img = IMG.world, box = WORLD_SPRITES.silver, scaleMul = 1.35;
+    if (f.species === 'silver')          { box = WORLD_SPRITES.silver; scaleMul = 1.48; }
+    else if (f.species === 'yellowtail') { box = (f.uid % 3 === 0) ? WORLD_SPRITES.pinkfish : (f.uid % 3 === 1) ? WORLD_SPRITES.clownfish : WORLD_SPRITES.yellowtail; scaleMul = 1.36; }
+    else if (f.species === 'flying')     { box = WORLD_SPRITES.flying; scaleMul = 1.36; }
+    else if (f.species === 'purple')     { box = WORLD_SPRITES.purple; scaleMul = 1.34; }
+    else if (f.species === 'golden')     { box = WORLD_SPRITES.golden; scaleMul = 1.35; }
+    else if (f.species === 'puffer')     { if (f.inflated) { img = IMG.extra; box = EXTRA_SPRITES.heroPuffer; scaleMul = 1.32; } else { img = IMG.world; box = WORLD_SPRITES.puffer; scaleMul = 1.06; } }
+    else if (f.species === 'barracuda' || f.species === 'silverback') { box = WORLD_SPRITES.barracuda; scaleMul = 1.48; }
+    else if (f.species === 'reefshark')  { img = IMG.extra; box = EXTRA_SPRITES.reefShark; scaleMul = 1.44; }
+
+    const drawW = pxLen * scaleMul, drawH = drawW * (box[3] / box[2]);
+    if (f.evolvingTimer > 0) { targetCtx.fillStyle = `rgba(255, 255, 255, ${0.5 + Math.sin(f.anim * 24) * 0.35})`; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.65, 0, Math.PI * 2); targetCtx.fill(); }
+    if (f.species === 'golden') {
+      const gg = targetCtx.createRadialGradient(0, 0, drawW * 0.1, 0, 0, drawW * 0.78);
+      gg.addColorStop(0, 'rgba(255, 235, 90, 0.72)'); gg.addColorStop(1, 'rgba(255, 200, 20, 0)');
+      targetCtx.fillStyle = gg; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.78, 0, Math.PI * 2); targetCtx.fill();
+    }
+    const windupSquash = f.aiState === 'windup' ? 0.92 : 1.0, lungeStretch = f.aiState === 'lunge' ? 1.12 : 1.0;
+    targetCtx.scale((1 + swimPulse) * windupSquash * lungeStretch, (1 - swimPulse * 0.7) / windupSquash);
+    if (f.species === 'silverback') targetCtx.filter = 'brightness(1.28) contrast(1.12) saturate(0.65)';
+    else if (f.species === 'golden') targetCtx.filter = 'sepia(0.55) saturate(2.4) brightness(1.18)';
+    drawSprite(targetCtx, img, box, 0, 0, drawW, drawH);
+    targetCtx.filter = 'none';
+
+    if (f.isNemesis) {
+      targetCtx.strokeStyle = '#ff2a2a'; targetCtx.lineWidth = 4; targetCtx.lineCap = 'round';
+      targetCtx.beginPath(); targetCtx.moveTo(drawW * 0.08, -drawH * 0.22); targetCtx.lineTo(drawW * 0.2, drawH * 0.16); targetCtx.moveTo(drawW * 0.2, -drawH * 0.18); targetCtx.lineTo(drawW * 0.08, drawH * 0.14); targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  function drawBoss(targetCtx, boss) {
+    const pxLen = lenToPx(boss.state === 'core_exposed' ? 4.0 : 8.0);
+    targetCtx.save(); targetCtx.translate(boss.drawX, boss.y);
+
+    if (boss.state === 'lockon') {
+      targetCtx.save(); targetCtx.rotate(boss.chargeAngle);
+      const locked = boss.stateTimer <= 0.4;
+      targetCtx.strokeStyle = locked ? 'rgba(255, 56, 56, 0.95)' : 'rgba(255, 224, 66, 0.9)';
+      targetCtx.lineWidth = locked ? 9 : 6; targetCtx.setLineDash([22, 14]);
+      targetCtx.beginPath(); targetCtx.moveTo(pxLen * 0.45, 0); targetCtx.lineTo(pxLen * 0.45 + 0.85 * W, 0); targetCtx.stroke();
+      targetCtx.setLineDash([]);
+      const tipX = pxLen * 0.45 + 0.85 * W;
+      targetCtx.fillStyle = locked ? '#ff3838' : '#ffe042';
+      targetCtx.beginPath(); targetCtx.moveTo(tipX + 24, 0); targetCtx.lineTo(tipX - 10, -20); targetCtx.lineTo(tipX - 10, 20); targetCtx.closePath(); targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    targetCtx.rotate(boss.angle); if (Math.cos(boss.angle) < 0) targetCtx.scale(1, -1);
+    if (boss.state === 'core_exposed') {
+      const pulse = 1 + Math.sin(boss.anim * 12) * 0.08, w = pxLen * 1.15, h = w * (WORLD_SPRITES.golden[3] / WORLD_SPRITES.golden[2]);
+      const glow = targetCtx.createRadialGradient(0, 0, w * 0.1, 0, 0, w * 0.9);
+      glow.addColorStop(0, 'rgba(56, 240, 255, 0.9)'); glow.addColorStop(0.55, 'rgba(255, 230, 80, 0.5)'); glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      targetCtx.fillStyle = glow; targetCtx.beginPath(); targetCtx.arc(0, 0, w * 0.9, 0, Math.PI * 2); targetCtx.fill();
+      targetCtx.scale(pulse, pulse); targetCtx.filter = 'brightness(1.35) saturate(1.5)';
+      drawSprite(targetCtx, IMG.world, WORLD_SPRITES.golden, 0, 0, w, h); targetCtx.filter = 'none';
+      targetCtx.restore(); return;
+    }
+
+    const box = HERO_SPRITES.bossShark, drawW = pxLen * 1.38, drawH = drawW * (box[3] / box[2]);
+    const swim = Math.sin(boss.anim * (boss.state === 'charge' ? 12 : 4.5)) * 0.04;
+    targetCtx.scale(1 + swim, 1 - swim * 0.6);
+    if (boss.state === 'stunned') targetCtx.filter = 'brightness(1.25)';
+    drawSprite(targetCtx, IMG.heroBoss, box, 0, 0, drawW, drawH); targetCtx.filter = 'none';
+
+    for (let i = 0; i < 3; i++) {
+      if (i >= boss.plates) { targetCtx.fillStyle = 'rgba(15, 23, 42, 0.65)'; targetCtx.beginPath(); targetCtx.arc(drawW * (0.14 - i * 0.18), -drawH * 0.2, 16, 0, Math.PI * 2); targetCtx.fill(); }
+    }
+    if (boss.state === 'stunned') {
+      for (let s = 0; s < 3; s++) {
+        const a = boss.anim * 6 + s * (Math.PI * 2 / 3);
+        targetCtx.fillStyle = '#ffe65c'; targetCtx.strokeStyle = '#091326'; targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath(); targetCtx.arc(drawW * 0.25 + Math.cos(a) * 38, -drawH * 0.42 + Math.sin(a) * 14, 9, 0, Math.PI * 2); targetCtx.fill(); targetCtx.stroke();
+      }
+    }
+    targetCtx.restore();
+  }
+
+  /* =========================================================
+     5. WORLD GENERATION & SIMULATION
+     ========================================================= */
+  // Continuous, seamlessly wrapping 1.0x world-space seafloor elevation
+  function getSeafloorY(wx) {
+    const u = (wrapX(wx) / WORLD_W) * Math.PI * 2;
+    return WORLD_H - 96 + Math.sin(u * 18) * 20 + Math.cos(u * 36) * 10;
+  }
+
+  function buildWorld(seed) {
+    const rng = seededRandom(seed), jetDir = rng() < 0.5 ? 1 : -1;
+    const obstacles = [], arches = [], kelpPatches = [], props = [], currents = [], clams = [], eelCaves = [], bossPillars = [];
+
+    // Grounded Reef/Ruins Gateways (rooted firmly on seafloor)
+    arches.push({ x: 2.8 * W, y: getSeafloorY(2.8 * W), w: 360, h: 320, zone: 'reef', name: '浅滩拱门' });
+    arches.push({ x: 13.0 * W, y: getSeafloorY(13.0 * W), w: 380, h: 340, zone: 'ruins', name: '遗迹断柱' });
+
+    // Grounded Baby-Fish Narrow Crevices (seabed rock tunnel arches rooted on seafloor!)
+    const cr1Floor = getSeafloorY(4.5 * W);
+    const cr2Floor = getSeafloorY(9.4 * W);
+    const crevices = [
+      { id: 'crevice_reef', x: 4.5 * W, y: cr1Floor - 85, w: 230, h: 155, maxStage: 2 },
+      { id: 'crevice_kelp', x: 9.4 * W, y: cr2Floor - 85, w: 230, h: 155, maxStage: 2 }
+    ];
+    // Roof rocks forming the narrow crevice arches (visually supported by grounded side buttresses)
+    obstacles.push({ x: 4.5 * W, y: cr1Floor - 220, r: 92, zone: 'reef', sprite: 'rock1', kind: 'archRoof' });
+    obstacles.push({ x: 9.4 * W, y: cr2Floor - 220, r: 92, zone: 'kelp', sprite: 'rock1', kind: 'archRoof' });
+
+    // Grounded Seabed Reef Mounds & Tall Grounded Rock Spires (ZERO floating rocks!)
+    [
+      [0.65 * W, 0,   82, 'rock1', 'mound', 'reef'],
+      [1.95 * W, 0,   88, 'rock2', 'mound', 'reef'],
+      [3.65 * W, 190, 76, 'rock1', 'spire', 'reef'],
+      [5.35 * W, 150, 80, 'rock2', 'spire', 'reef'],
+      [7.15 * W, 220, 84, 'rock1', 'spire', 'kelp'],
+      [8.35 * W, 0,   92, 'rock2', 'mound', 'kelp'],
+      [10.55 * W, 240, 82, 'rock1', 'spire', 'kelp'],
+      [11.35 * W, 0,   86, 'rock2', 'mound', 'kelp'],
+      [12.45 * W, 180, 82, 'rock1', 'spire', 'ruins'],
+      [13.45 * W, 0,   78, 'rock2', 'mound', 'ruins'],
+      [17.65 * W, 210, 80, 'rock1', 'spire', 'ruins']
+    ].forEach(([x, lift, r, sprite, kind, zone]) => {
+      const fy = getSeafloorY(x);
+      obstacles.push({
+        x,
+        y: kind === 'mound' ? (fy - r * 0.42) : (fy - r * 0.55 - lift),
+        baseY: fy + 24,
+        r, zone, sprite, kind,
+        topCoral: ['coralOrange', 'coralPink', 'coralPurple', 'coralYellow', 'coralBlue'][Math.floor(rng() * 5)],
+        phase: rng() * Math.PI * 2
+      });
+    });
+
+    // Grounded Corals, Sea Fans, Starfish & Shells planted strictly into getSeafloorY(x)!
+    const softCorals = new Set(['coralOrange', 'coralPurple', 'coralYellow', 'coralBlue', 'coralPink', 'reefCluster1', 'reefCluster2', 'reefCluster3']);
+    const reefPropKeys = ['reefCluster1', 'reefCluster2', 'reefCluster3', 'coralOrange', 'coralPurple', 'coralYellow', 'coralBlue', 'coralPink', 'starfish', 'shell1', 'shell2'];
+    for (let i = 0; i < 64; i++) {
+      const px = (0.08 + (i / 64) * 5.84 + (rng() - 0.5) * 0.06) * W;
+      const key = reefPropKeys[Math.floor(rng() * reefPropKeys.length)];
+      const isCluster = key.startsWith('reef');
+      const isFlat = key === 'starfish' || key === 'shell1' || key === 'shell2';
+      props.push({
+        x: px,
+        y: getSeafloorY(px) + (isFlat ? 20 : 14),
+        key,
+        scale: isCluster ? (1.05 + rng() * 0.45) : isFlat ? (0.72 + rng() * 0.35) : (0.95 + rng() * 0.58),
+        flip: rng() < 0.5,
+        swayAmp: softCorals.has(key) ? (isCluster ? 0.055 : 0.11) : 0,
+        phase: rng() * Math.PI * 2
+      });
+    }
+
+    // Kelp Forest (6 - 12W): Swaying kelp + grounded corals
+    currents.push({ x: 6.4 * W, y: 0.16 * H, w: 5.2 * W, h: 0.78 * H, dirX: jetDir });
+    const kelpKeys = ['kelp1', 'kelp2', 'kelp3', 'kelp4', 'kelp5', 'kelp6', 'kelp7', 'kelp8'];
+    for (let i = 0; i < 38; i++) {
+      const kx = (6.12 + i * 0.155 + (rng() - 0.5) * 0.06) * W;
+      kelpPatches.push({ x: kx, y: getSeafloorY(kx) + 18, h: 520 + rng() * 780, key: kelpKeys[Math.floor(rng() * kelpKeys.length)], phase: rng() * Math.PI * 2, flip: rng() < 0.5 });
+    }
+    for (let i = 0; i < 32; i++) {
+      const px = (6.15 + (i / 32) * 5.7) * W;
+      const key = ['reefCluster1', 'reefCluster2', 'coralPink', 'coralOrange', 'coralPurple', 'starfish'][Math.floor(rng() * 6)];
+      const isFlat = key === 'starfish';
+      props.push({ x: px, y: getSeafloorY(px) + (isFlat ? 20 : 14), key, scale: isFlat ? 0.8 : (0.95 + rng() * 0.5), flip: rng() < 0.5, swayAmp: softCorals.has(key) ? (key.startsWith('reef') ? 0.055 : 0.12) : 0, phase: rng() * Math.PI * 2 });
+    }
+
+    // Deep Sea Ruins (12 - 18W)
+    currents.push({ x: 12.2 * W, y: 0.18 * H, w: 2.1 * W, h: 0.72 * H, dirX: -1 });
+    const bossGate = { x: 14.1 * W, y: 2.0 * H, w: 120, h: 660 };
+    const bossArena = { minX: 14.1 * W, maxX: 17.3 * W, centerX: 15.7 * W, centerY: 2.0 * H };
+    // Grounded monumental ancient stone columns rising all the way from the seafloor!
+    bossPillars.push({ x: 15.05 * W, y: 1.75 * H, r: 78, baseY: getSeafloorY(15.05 * W) + 30, hitFlash: 0 });
+    bossPillars.push({ x: 16.35 * W, y: 2.35 * H, r: 78, baseY: getSeafloorY(16.35 * W) + 30, hitFlash: 0 });
+
+    for (let i = 0; i < 32; i++) {
+      const px = (12.15 + (i / 32) * 5.7) * W;
+      const key = ['coralBlue', 'coralPurple', 'coralPink', 'reefCluster2', 'shell1'][Math.floor(rng() * 5)];
+      const isFlat = key === 'shell1';
+      props.push({ x: px, y: getSeafloorY(px) + (isFlat ? 20 : 14), key, scale: isFlat ? 0.8 : (0.9 + rng() * 0.52), flip: rng() < 0.5, swayAmp: softCorals.has(key) ? (key.startsWith('reef') ? 0.05 : 0.11) : 0, phase: rng() * Math.PI * 2 });
+    }
+
+    // Pearl Clams resting firmly on the seafloor sand!
+    [5.15 * W, 10.85 * W, 13.65 * W].forEach((x, idx) => clams.push({ id: idx, x, y: getSeafloorY(x) - 10, cooldown: 0 }));
+
+    // Giant Eel Caves built directly into grounded seafloor rock cliffs!
+    [{ x: 12.9 * W, dir: 1 }, { x: 17.45 * W, dir: -1 }].forEach((c, idx) => {
+      eelCaves.push({ id: idx, x: c.x, y: getSeafloorY(c.x) - 48, baseY: getSeafloorY(c.x) + 22, dir: c.dir });
+    });
+
+    const landmarks = [
+      { x: 1.2 * W,  y: getSeafloorY(1.2 * W) - 60,  name: '珊瑚塔',   discovered: true },
+      { x: 2.8 * W,  y: getSeafloorY(2.8 * W) - 120, name: '浅滩拱门', discovered: false },
+      { x: 4.5 * W,  y: cr1Floor - 90,               name: '幼鱼捷径', discovered: false },
+      { x: 8.2 * W,  y: 1.9 * H,                     name: '巨藻岔路', discovered: false },
+      { x: 10.5 * W, y: 2.4 * H,                     name: '梭鱼巢',   discovered: false },
+      { x: 14.1 * W, y: 2.0 * H,                     name: '霸主石门', discovered: false }
+    ];
+    return { seed, jetDir, obstacles, arches, crevices, kelpPatches, props, currents, clams, eelCaves, bossGate, bossArena, bossPillars, landmarks };
+  }
+
+  const canvas = document.getElementById('game-canvas'), ctx = canvas.getContext('2d');
+  const avatarCanvas = document.getElementById('avatar-canvas'), avatarCtx = avatarCanvas.getContext('2d');
+  const bossAvatarCanvas = document.getElementById('boss-avatar-canvas'), bossAvatarCtx = bossAvatarCanvas.getContext('2d');
+
+  let viewW = window.innerWidth, viewH = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resizeCanvas() {
+    viewW = window.innerWidth; viewH = window.innerHeight; dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+    canvas.style.width = viewW + 'px'; canvas.style.height = viewH + 'px';
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let gameMode = 'standard', appState = 'title', G = null, nextFishUid = 1;
+  const keys = {};
+  const joy = { active: false, pointerId: null, originX: 0, originY: 0, maxR: 72, vecX: 0, vecY: 0 };
+
+  function createGameState(mode) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const seed = mode === 'daily' ? Array.from(todayStr).reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 20261213) : ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0);
+    const world = buildWorld(seed), rng = seededRandom(seed ^ 0x9e3779b9);
+    const player = {
+      x: 1.45 * W, y: 1.75 * H, prevX: 1.45 * W, prevY: 1.75 * H, vx: 0, vy: 0, angle: 0, stageIdx: 0, growth: 0,
+      hearts: 3, maxHearts: 3, invuln: 0, hitFlash: 0, slowTimer: 0, dashTimer: 0, dashCd: 0,
+      evoTier3: null, evoTier4: null, shieldCd: 0, evoGlow: 0, swimPhase: 0, mouthOpen: 0,
+      releaseTimer: 0, wasMoving: false, creviceGrace: false, inBossArena: false
+    };
+    const state = {
+      mode, seed, rng, world, player,
+      cam: { x: player.x + 80, y: player.y, w: STAGES[0].camW, leadX: 60, leadY: 0, shake: 0 },
+      elapsed: 0, timeLeft: mode === 'endless' ? Infinity : STANDARD_DURATION,
+      score: 0, eatScore: 0, revengeBonus: 0, combo: 0, comboTimer: 0, maxCombo: 0,
+      hitstop: 0, slowMo: 0, fishes: [], particles: [], splashes: [], floatTexts: [], inkClouds: [], whales: [],
+      nemesis: null, nemesisMetAt: null, nemesisEatenAt: null, nemesisName: '断鳍疤面梭',
+      boss: null, bossSpawned: false, bossKilledAt: null, bossPlatesBroken: 0,
+      eventsTriggered: {}, lastZoneId: 'reef', foodCheckTimer: 0, noEdibleTimer: 0,
+      idleHintTimer: 0, hasMoved: false, firstPredatorTipShown: false, firstBiteDone: false,
+      lastDamageSource: null, lastDamageTip: '', endlessCurrentTimer: 90, bossRespawnTimer: 0,
+      highestStageRewarded: 1, calloutTimer: 0, pendingEvoTier: null, selectedEvoChoice: null,
+      deathFreezeTimer: 0, pendingEndResult: null
+    };
+    populateInitialEcosystem(state);
+    return state;
+  }
+
+  function makeFish(speciesId, x, y, extra = {}) {
+    const sp = SPECIES[speciesId];
+    return Object.assign({
+      uid: nextFishUid++, species: speciesId, x: wrapX(x), y: clamp(y, 90, WORLD_H - 110),
+      vx: 0, vy: 0, angle: (Math.random() < 0.5 ? 0 : Math.PI),
+      len: sp.len, baseGrowth: sp.growth, edible: sp.edible, anim: Math.random() * 10,
+      aiState: 'patrol', aiTimer: 1 + Math.random() * 2.5, homeX: wrapX(x), homeY: clamp(y, 110, WORLD_H - 130),
+      schoolId: null, inflated: false, inflateTimer: 2 + Math.random() * 2,
+      eatenSmallCount: 0, evolvingTimer: 0, isNemesis: false, mouthOpen: 0,
+      inkCooldown: 0, chaseTimer: 0, extendPx: 0, state: 'idle', drawX: 0
+    }, extra);
+  }
+  function spawnSchool(state, speciesId, centerX, centerY, count, spread = 135) {
+    const schoolId = 'sc_' + nextFishUid++, dir = state.rng() < 0.5 ? 0 : Math.PI;
+    for (let i = 0; i < count; i++) state.fishes.push(makeFish(speciesId, centerX + (state.rng() - 0.5) * spread * 2, centerY + (state.rng() - 0.5) * spread * 1.1, { schoolId, angle: dir, homeX: wrapX(centerX), homeY: clamp(centerY, 130, WORLD_H - 170) }));
+  }
+  function populateInitialEcosystem(state) {
+    const rng = state.rng;
+    for (let i = 0; i < 6; i++) state.fishes.push(makeFish('silver', state.player.x + 175 + i * 48, state.player.y + (i % 2 === 0 ? -10 : 10), { angle: 0, schoolId: 'starter', starterSlow: true }));
+    for (let i = 0; i < 9; i++) spawnSchool(state, 'silver', (0.4 + rng() * 5.3) * W, (0.5 + rng() * 2.6) * H, 5 + Math.floor(rng() * 3), 120);
+    for (let i = 0; i < 7; i++) spawnSchool(state, 'yellowtail', (0.7 + rng() * 5.0) * W, (0.9 + rng() * 2.2) * H, 4 + Math.floor(rng() * 3), 130);
+    for (let i = 0; i < 5; i++) state.fishes.push(makeFish('puffer', (2.35 + i * 0.85) * W, (1.6 + rng() * 1.7) * H));
+    for (let i = 0; i < 5; i++) spawnSchool(state, 'silver', (6.3 + rng() * 5.4) * W, (0.6 + rng() * 2.7) * H, 5, 110);
+    for (let i = 0; i < 6; i++) spawnSchool(state, 'flying', (6.5 + rng() * 5.0) * W, (0.35 + rng() * 0.65) * H, 4 + Math.floor(rng() * 2), 130);
+    for (let i = 0; i < 7; i++) spawnSchool(state, 'purple', (6.5 + rng() * 5.0) * W, (1.2 + rng() * 1.9) * H, 4 + Math.floor(rng() * 3), 135);
+    for (let i = 0; i < 6; i++) state.fishes.push(makeFish('barracuda', (6.6 + i * 0.88) * W, (1.0 + rng() * 2.1) * H));
+    for (let i = 0; i < 3; i++) state.fishes.push(makeFish('octopus', (7.5 + i * 1.6) * W, (3.25 + rng() * 0.45) * H));
+    for (let i = 0; i < 4; i++) spawnSchool(state, 'silver', (12.3 + rng() * 5.3) * W, (0.7 + rng() * 2.4) * H, 5, 110);
+    for (let i = 0; i < 4; i++) spawnSchool(state, 'purple', (12.4 + rng() * 5.0) * W, (1.0 + rng() * 1.8) * H, 4, 120);
+    for (let i = 0; i < 4; i++) state.fishes.push(makeFish('barracuda', (12.4 + i * 1.35) * W, (1.1 + rng() * 1.8) * H));
+    for (let i = 0; i < 4; i++) state.fishes.push(makeFish('reefshark', (12.6 + i * 1.25) * W, (1.3 + rng() * 1.6) * H));
+    for (let i = 0; i < 7; i++) state.fishes.push(makeFish('jellyfish', (12.3 + i * 0.82) * W, (2.6 + rng() * 0.95) * H));
+    state.world.eelCaves.forEach(cave => state.fishes.push(makeFish('eel', cave.x, cave.y, { angle: cave.dir > 0 ? 0 : Math.PI, homeX: cave.x, homeY: cave.y, dir: cave.dir, state: 'idle', aiTimer: 2.5 })));
+    for (let i = 0; i < 2; i++) state.fishes.push(makeFish('turtle', (3.2 + i * 7.5) * W, 2.5 * H));
+  }
+
+  function showCallout(text, warn = false, dur = 2.4) {
+    const el = document.getElementById('cinematic-callout');
+    el.textContent = text;
+    el.className = 'show' + (warn ? ' warn' : '');
+    if (G) G.calloutTimer = dur;
+  }
+  function addFloatText(x, y, text, color = '#ffe866', size = 20) { if (G) G.floatTexts.push({ x: wrapX(x), y, text, color, size, life: 0.9, maxLife: 0.9 }); }
+  function spawnSplash(x, y, size = 76, kind = 'splash') { if (G) G.splashes.push({ x: wrapX(x), y, size, kind, life: 0.34, maxLife: 0.34 }); }
+  function spawnBurst(x, y, color, count = 10, speed = 150) {
+    if (!G) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, spd = speed * (0.35 + Math.random() * 0.85);
+      G.particles.push({ x: wrapX(x), y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 4 + Math.random() * 5, color, life: 0.38 + Math.random() * 0.35, maxLife: 0.72, kind: i % 3 === 0 ? 'spriteBubble' : 'spark' });
+    }
+  }
+  function triggerDash() {
+    if (!G || appState !== 'playing') return;
+    const p = G.player; if (p.dashCd > 0 || p.dashTimer > 0) return;
+    p.dashTimer = 0.35; p.dashCd = p.evoTier3 === 'streamline' ? 2.2 : 3.0;
+    SFX.playDash();
+    spawnSplash(p.x - Math.cos(p.angle) * 34, p.y - Math.sin(p.angle) * 34, 88, 'swirl');
+    spawnBurst(p.x - Math.cos(p.angle) * 28, p.y - Math.sin(p.angle) * 28, '#bae6fd', 12, 165);
+  }
+  function getComboMultiplier(combo) { return combo >= 10 ? 2.0 : combo >= 5 ? 1.5 : 1.0; }
+  function getGrowthValue(fish, stageId) { return fish.species === 'silver' ? (stageId >= 4 ? 1 : stageId === 3 ? 2 : fish.baseGrowth) : fish.baseGrowth; }
+
+  function grantGrowthAndScore(fish) {
+    const p = G.player, stage = STAGES[p.stageIdx];
+    G.combo = G.comboTimer > 0 ? G.combo + 1 : 1;
+    G.comboTimer = p.evoTier4 === 'tracker' ? 2.5 : 2.0;
+    if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+    const mult = getComboMultiplier(G.combo), pts = Math.round(fish.baseGrowth * 10 * mult);
+    G.score += pts; G.eatScore += pts;
+    const gVal = getGrowthValue(fish, stage.id), prevStageIdx = p.stageIdx;
+    if (p.stageIdx < STAGES.length - 1) p.growth += gVal;
+
+    markCodex(fish.species, 'seen'); markCodex(fish.species, 'eaten');
+    if (fish.species === 'silver' && G.combo >= 5) markCodex('silver', 'special');
+    if (fish.species === 'puffer' && !fish.inflated) markCodex('puffer', 'special');
+    if (fish.species === 'golden') markCodex('golden', 'special');
+    if (fish.species === 'silverback') markCodex('silverback', 'special');
+    if (fish.species === 'reefshark') markCodex('reefshark', 'special');
+    if (fish.species === 'flying' && fish.aiState === 'pause') markCodex('flying', 'special');
+    if (fish.species === 'yellowtail') markCodex('yellowtail', 'special');
+    if (fish.species === 'purple') markCodex('purple', 'special');
+
+    spawnSplash(fish.x, fish.y, 68 + fish.len * 18, 'splash');
+    if (fish.isNemesis) {
+      G.nemesisEatenAt = G.elapsed; G.revengeBonus += 300; G.score += 300;
+      markCodex('barracuda', 'special');
+      addFloatText(fish.x, fish.y - 36, '+300', '#4ade80', 28);
+      showCallout('复仇达成', false, 2.8);
+      spawnBurst(fish.x, fish.y, '#4ade80', 24, 240); SFX.playEvolve();
+    } else {
+      addFloatText(fish.x, fish.y - 22, `+${pts}`, mult > 1 ? '#ffe866' : '#a5f3fc', mult > 1 ? 21 : 17);
+    }
+
+    if (!G.firstBiteDone) { G.firstBiteDone = true; G.hitstop = 0.055; } else if (fish.len >= 2.2) G.hitstop = 0.04;
+    p.mouthOpen = 1.0; SFX.playEat(G.combo, fish.len >= 2.2); spawnBurst(fish.x, fish.y, '#e0f7ff', 9, 140);
+
+    while (p.stageIdx < STAGES.length - 1 && p.growth >= STAGES[p.stageIdx].next) {
+      p.stageIdx++;
+      const newStage = STAGES[p.stageIdx];
+      if (newStage.id > G.highestStageRewarded) G.highestStageRewarded = newStage.id;
+      p.evoGlow = 1.0;
+      if (p.hearts < p.maxHearts) { p.hearts++; addFloatText(p.x, p.y - 48, '+1', '#ff5c8a', 22); }
+      for (const cr of G.world.crevices) if (Math.abs(wrapDeltaX(cr.x, p.x)) < cr.w * 0.65 && Math.abs(p.y - cr.y) < cr.h * 0.65) p.creviceGrace = true;
+      SFX.playEvolve(); spawnSplash(p.x, p.y, 145, 'swirl'); spawnBurst(p.x, p.y, '#ffe866', 26, 230);
+      showCallout(`Lv.${newStage.id}  ${newStage.name.split(' · ')[1]}`, false, 2.2);
+
+      if (newStage.id === 5 && !G.bossSpawned) spawnBoss(G);
+      if (newStage.id === 3 && !p.evoTier3) {
+        if (G.mode === 'daily') p.evoTier3 = EVO_TIER3[G.seed % EVO_TIER3.length].id;
+        else { openEvoModal(3); break; }
+      } else if (newStage.id === 4 && !p.evoTier4) {
+        if (G.mode === 'daily') p.evoTier4 = EVO_TIER4[(G.seed >> 3) % EVO_TIER4.length].id;
+        else { openEvoModal(4); break; }
+      }
+    }
+    if (p.stageIdx !== prevStageIdx) renderAvatarCanvas();
+  }
+
+  function hurtPlayer(sourceName, tip, fromX, fromY, isBossDamage = false) {
+    const p = G.player; if (p.invuln > 0 || appState !== 'playing') return;
+    if (!isBossDamage && p.evoTier3 === 'spiny' && p.shieldCd <= 0) {
+      p.shieldCd = 35; p.invuln = 0.85;
+      const dx = wrapDeltaX(fromX, p.x), dy = p.y - fromY, dist = Math.hypot(dx, dy) || 1;
+      p.vx = (dx / dist) * 340; p.vy = (dy / dist) * 340;
+      SFX.playShieldBlock(); spawnBurst(p.x, p.y, '#ffe866', 18, 220);
+      return;
+    }
+    p.hearts--; p.invuln = 1.5; p.hitFlash = 0.25; G.combo = 0; G.comboTimer = 0;
+    G.lastDamageSource = sourceName; G.lastDamageTip = tip;
+    const dx = wrapDeltaX(fromX, p.x), dy = p.y - fromY, dist = Math.hypot(dx, dy) || 1;
+    p.vx = (dx / dist) * 360; p.vy = (dy / dist) * 360;
+    if (SAVE.settings.shake) G.cam.shake = 14;
+    SFX.playHurt(); spawnBurst(p.x, p.y, '#ff5c5c', 16, 200);
+    if (p.hearts <= 0) { G.deathFreezeTimer = 0.7; G.pendingEndResult = { victory: false, reason: 'dead' }; }
+  }
+
+  function spawnBoss(state) {
+    if (state.bossSpawned) return;
+    state.bossSpawned = true;
+    const arena = state.world.bossArena;
+    state.boss = { x: arena.centerX + 260, y: arena.centerY, vx: 0, vy: 0, angle: Math.PI, plates: 3, state: 'patrol', stateTimer: 2.0, chargeAngle: Math.PI, chargeDistLeft: 0, anim: 0, drawX: 0 };
+    renderBossAvatarCanvas(); showCallout('深海霸主现身', true, 3.0); SFX.playWarning(0);
+  }
+  function ensureNemesis(state) {
+    if (state.nemesis || state.nemesisEatenAt !== null) return;
+    const p = state.player, spawnX = wrapX(p.x + (Math.cos(p.angle) >= 0 ? 1 : -1) * (W * 0.78));
+    const nem = makeFish('barracuda', spawnX, clamp(p.y - 90, 220, WORLD_H - 280), { isNemesis: true, homeX: spawnX, homeY: clamp(p.y, 260, WORLD_H - 300) });
+    state.fishes.push(nem); state.nemesis = nem; state.nemesisMetAt = state.elapsed;
+    showCallout('天敌梭鱼出没', true, 2.5);
+  }
+
+  function updateTimedEvents(state, dt) {
+    const t = state.elapsed;
+    if (t >= 45 && !state.nemesis && state.nemesisEatenAt === null) ensureNemesis(state);
+    if (t >= 240 && !state.bossSpawned) spawnBoss(state);
+    if (state.mode === 'endless') {
+      state.endlessCurrentTimer -= dt;
+      if (state.endlessCurrentTimer <= 0) { state.endlessCurrentTimer = 90; state.world.jetDir *= -1; state.world.currents[0].dirX = state.world.jetDir; showCallout('海流转向', false, 2.2); }
+      if (state.bossRespawnTimer > 0) { state.bossRespawnTimer -= dt; if (state.bossRespawnTimer <= 0) { state.bossSpawned = false; spawnBoss(state); } }
+    }
+    const schedule = [
+      { id: 'silver_tide', at: 35,  title: '银鱼潮',   kind: 'silver' },
+      { id: 'golden_run',  at: 100, title: '金鳞迁徙', kind: 'golden' },
+      { id: 'mid_special', at: 160, title: '',         kind: 'mid' },
+      { id: 'pearl_bloom', at: 210, title: '珍珠盛开', kind: 'pearl' },
+      { id: 'final_surge', at: 300, title: '最后鱼潮', kind: 'surge' }
+    ];
+    for (const ev of schedule) {
+      if (t >= ev.at && !state.eventsTriggered[ev.id]) {
+        state.eventsTriggered[ev.id] = true;
+        if (state.player.inBossArena) continue;
+        if (ev.kind === 'silver') {
+          showCallout(ev.title, false, 2.5);
+          const dir = state.rng() < 0.5 ? 1 : -1;
+          for (let k = 0; k < 3; k++) spawnSchool(state, 'silver', state.player.x + dir * (480 + k * 210), clamp(state.player.y + (k - 1) * 120, 200, WORLD_H - 260), 7, 90);
+        } else if (ev.kind === 'golden') {
+          showCallout(ev.title, false, 2.6);
+          for (let k = 0; k < 4; k++) state.fishes.push(makeFish('golden', state.player.x + 520 + k * 240, 0.7 * H + k * 140, { angle: 0, aiState: 'flee_current' }));
+        } else if (ev.kind === 'mid') {
+          if (state.rng() < 0.5) {
+            showCallout('鲸群过境', false, 2.6);
+            state.whales.push({ x: wrapX(state.player.x - W * 1.1), y: 1.5 * H, dir: 1, life: 20 });
+            state.whales.push({ x: wrapX(state.player.x - W * 1.45), y: 1.9 * H, dir: 1, life: 20 });
+          } else {
+            showCallout('深海墨潮', true, 2.5);
+            for (let k = 0; k < 3; k++) state.inkClouds.push({ x: wrapX(state.player.x + (k - 1) * 380), y: clamp(state.player.y + (k - 1) * 90, 260, WORLD_H - 260), r: 210, life: 16 });
+          }
+        } else if (ev.kind === 'pearl') {
+          showCallout(ev.title, false, 2.5); state.world.clams.forEach(c => { c.cooldown = 0; });
+        } else if (ev.kind === 'surge') {
+          showCallout(ev.title, true, 2.8);
+          spawnSchool(state, 'purple', 12.8 * W, 1.5 * H, 6, 150); spawnSchool(state, 'flying', 13.2 * W, 0.7 * H, 5, 140); state.fishes.push(makeFish('golden', 13.5 * W, 1.8 * H));
+        }
+      }
+    }
+  }
+
+  function updateFoodDirector(state, dt) {
+    state.foodCheckTimer += dt; if (state.foodCheckTimer < 2.0) return; state.foodCheckTimer = 0;
+    const p = state.player, pLen = STAGES[p.stageIdx].len;
+    let edibleNearby = 0;
+    for (const f of state.fishes) if (f.edible && pLen >= 1.2 * f.len && wrapDistSq(p.x, p.y, f.x, f.y) < (state.cam.w * 0.85) ** 2) edibleNearby++;
+    if (edibleNearby === 0) {
+      state.noEdibleTimer += 2.0;
+      if (state.noEdibleTimer >= 4.0) {
+        state.noEdibleTimer = 0;
+        const aheadX = wrapX(p.x + Math.cos(p.angle) * (state.cam.w * 0.65)), aheadY = clamp(p.y + (state.rng() - 0.5) * 260, 180, WORLD_H - 220);
+        const stageId = STAGES[p.stageIdx].id;
+        const pick = stageId === 1 ? 'silver' : stageId === 2 ? 'yellowtail' : stageId === 3 ? (state.rng() < 0.5 ? 'flying' : 'purple') : stageId === 4 ? (state.rng() < 0.45 ? 'barracuda' : 'purple') : (state.rng() < 0.45 ? 'reefshark' : 'barracuda');
+        spawnSchool(state, pick, aheadX, aheadY, (pick === 'barracuda' || pick === 'reefshark') ? 2 : 5, 110);
+      }
+    } else state.noEdibleTimer = 0;
+
+    if (state.fishes.length < 75) {
+      const rx = state.rng() * WORLD_W;
+      if (Math.abs(wrapDeltaX(p.x, rx)) > state.cam.w * 0.85) {
+        const z = getZoneAt(rx).id;
+        const sp = z === 'reef' ? (state.rng() < 0.6 ? 'silver' : 'yellowtail') : z === 'kelp' ? (state.rng() < 0.5 ? 'purple' : 'flying') : (state.rng() < 0.5 ? 'purple' : 'barracuda');
+        spawnSchool(state, sp, rx, (0.6 + state.rng() * 2.4) * H, sp === 'barracuda' ? 1 : 4, 110);
+      }
+    }
+  }
+
+  function updatePlayer(state, dt) {
+    const p = state.player, stage = STAGES[p.stageIdx];
+    p.prevX = p.x; p.prevY = p.y;
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+    if (p.hitFlash > 0) p.hitFlash = Math.max(0, p.hitFlash - dt);
+    if (p.slowTimer > 0) p.slowTimer = Math.max(0, p.slowTimer - dt);
+    if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+    if (p.shieldCd > 0) p.shieldCd = Math.max(0, p.shieldCd - dt);
+    if (p.evoGlow > 0) p.evoGlow = Math.max(0, p.evoGlow - dt * 1.4);
+    if (p.mouthOpen > 0) p.mouthOpen = Math.max(0, p.mouthOpen - dt * 3.8);
+    if (p.releaseTimer > 0) p.releaseTimer = Math.max(0, p.releaseTimer - dt);
+
+    let ix = 0, iy = 0, throttle = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
+    if (ix !== 0 || iy !== 0) { const m = Math.hypot(ix, iy); ix /= m; iy /= m; throttle = 1.0; }
+    else if (joy.active) { const m = Math.hypot(joy.vecX, joy.vecY); if (m > 0.12) { throttle = clamp((m - 0.12) / (0.80 - 0.12), 0, 1); ix = joy.vecX / m; iy = joy.vecY / m; } }
+
+    if (throttle > 0.05) {
+      state.hasMoved = true; state.idleHintTimer = 0; p.wasMoving = true;
+      const diff = angleDiff(p.angle, Math.atan2(iy, ix));
+      let turnRate = (stage.turnDeg * Math.PI) / 180;
+      if (p.evoTier4 === 'sharpturn' && (p.releaseTimer > 0 || Math.abs(diff) > Math.PI * 0.65)) turnRate *= 2.0;
+      p.angle += clamp(diff, -turnRate * dt, turnRate * dt);
+    } else {
+      if (p.wasMoving) { p.wasMoving = false; p.releaseTimer = 0.4; }
+      if (!state.hasMoved) state.idleHintTimer += dt;
+    }
+
+    let currentMult = 1.0, currentPushX = 0;
+    for (const cur of state.world.currents) {
+      if (Math.abs(wrapDeltaX(cur.x + cur.w * 0.5, p.x)) <= cur.w * 0.5 && p.y >= cur.y && p.y <= cur.y + cur.h) {
+        const align = Math.cos(p.angle) * cur.dirX;
+        if (align > 0.2) currentMult = 1.3; else if (align < -0.2) currentMult = 0.85;
+        currentPushX = cur.dirX * 36;
+      }
+    }
+    let speedMult = currentMult * (p.slowTimer > 0 ? 0.65 : 1.0);
+    if (p.dashTimer > 0) { p.dashTimer = Math.max(0, p.dashTimer - dt); speedMult *= 2.2; throttle = 1.0; }
+
+    const desiredSpeed = stage.speed * throttle * speedMult;
+    if (throttle > 0.05) { const accel = Math.min(1, dt * 11); p.vx = lerp(p.vx, Math.cos(p.angle) * desiredSpeed + currentPushX, accel); p.vy = lerp(p.vy, Math.sin(p.angle) * desiredSpeed, accel); }
+    else { const decel = Math.exp(-dt * 14); p.vx = p.vx * decel + currentPushX * (1 - decel) * 0.4; p.vy *= decel; }
+
+    for (const w of state.whales) if (Math.abs(wrapDeltaX(w.x, p.x)) < 320 && Math.abs(p.y - w.y) < 260) { p.vy -= 95 * dt; p.vx += w.dir * 80 * dt; }
+
+    p.x = wrapX(p.x + p.vx * dt); p.y = p.y + p.vy * dt;
+    const pRadius = lenToPx(stage.len) * 0.32;
+    const floorLimit = getSeafloorY(p.x) - pRadius * 0.72;
+    if (p.y < 60 + pRadius) { p.y = 60 + pRadius; if (p.vy < 0) p.vy = 0; }
+    if (p.y > floorLimit) { p.y = floorLimit; if (p.vy > 0) p.vy = 0; }
+
+    for (const obs of [...state.world.obstacles, ...state.world.bossPillars]) {
+      // For grounded rock spires and boss pillars, also keep player from clipping through the stone shaft below obs.y
+      const isColumn = obs.kind === 'spire' || obs.baseY !== undefined && obs.kind !== 'mound';
+      if (isColumn && p.y > obs.y) {
+        const halfCol = obs.r * 0.85 + pRadius * 0.75;
+        const dx = wrapDeltaX(obs.x, p.x);
+        if (Math.abs(dx) < halfCol) {
+          p.x = wrapX(obs.x + (dx >= 0 ? halfCol : -halfCol));
+        }
+      } else {
+        const dx = wrapDeltaX(obs.x, p.x), dy = p.y - obs.y, minD = obs.r + pRadius * 0.82, distSq = dx * dx + dy * dy;
+        if (distSq < minD * minD && distSq > 0.001) { const dist = Math.sqrt(distSq); p.x = wrapX(obs.x + (dx / dist) * minD); p.y = obs.y + (dy / dist) * minD; }
+      }
+    }
+
+    let insideAnyCrevice = false;
+    for (const cr of state.world.crevices) {
+      const dx = wrapDeltaX(cr.x, p.x), dy = p.y - cr.y;
+      if (Math.abs(dx) < cr.w * 0.55 && Math.abs(dy) < cr.h * 0.55) { insideAnyCrevice = true; if (stage.id > cr.maxStage && !p.creviceGrace) p.x = wrapX(cr.x + (dx >= 0 ? cr.w * 0.56 : -cr.w * 0.56)); }
+    }
+    if (!insideAnyCrevice) p.creviceGrace = false;
+
+    const spd = Math.hypot(p.vx, p.vy);
+    p.swimPhase += dt * (5.5 + spd * 0.032);
+    if (spd > 65 && Math.random() < (p.dashTimer > 0 ? 0.72 : 0.24)) {
+      const trail = COSMETICS.find(c => c.id === SAVE.equippedTrail) || COSMETICS[0];
+      state.particles.push({
+        x: wrapX(p.x - Math.cos(p.angle) * lenToPx(stage.len) * 0.55), y: p.y - Math.sin(p.angle) * lenToPx(stage.len) * 0.45 + (Math.random() - 0.5) * 16,
+        vx: -p.vx * 0.14 + (Math.random() - 0.5) * 20, vy: -28 - Math.random() * 26,
+        r: p.dashTimer > 0 ? 10 + Math.random() * 6 : 6 + Math.random() * 5,
+        color: trail.colors[Math.random() < 0.5 ? 0 : 1], life: 0.48 + Math.random() * 0.35, maxLife: 0.85,
+        kind: SAVE.equippedTrail === 'trail_bubble' ? 'spriteBubble' : 'bubble'
+      });
+    }
+
+    const zone = getZoneAt(p.x);
+    if (zone.id !== state.lastZoneId) { state.lastZoneId = zone.id; showCallout(zone.name, false, 2.2); }
+    for (const lm of state.world.landmarks) if (!lm.discovered && wrapDistSq(p.x, p.y, lm.x, lm.y) < 520 * 520) lm.discovered = true;
+
+    for (const clam of state.world.clams) {
+      if (clam.cooldown > 0) clam.cooldown = Math.max(0, clam.cooldown - dt);
+      if (clam.cooldown <= 0 && stage.id >= 5 && p.hearts < p.maxHearts && wrapDistSq(p.x, p.y, clam.x, clam.y) < (pRadius + 64) ** 2) {
+        p.hearts++; clam.cooldown = 45; SFX.playHeal(); spawnBurst(clam.x, clam.y - 20, '#ffe866', 20, 180); addFloatText(clam.x, clam.y - 45, '+1', '#ff5c8a', 24);
+      }
+    }
+
+    const arena = state.world.bossArena, insideArenaBounds = p.x >= arena.minX && p.x <= arena.maxX;
+    if (state.boss && stage.id >= 5 && insideArenaBounds && !p.inBossArena) { p.inBossArena = true; markCodex('boss', 'seen'); showCallout('深海霸主', true, 2.4); }
+    else if (p.inBossArena && !insideArenaBounds) {
+      p.inBossArena = false;
+      if (state.boss) { if (state.boss.state === 'core_exposed') state.boss.plates = 1; state.boss.state = 'patrol'; state.boss.stateTimer = 2.0; }
+    }
+  }
+
+  function updateFishesAndCollisions(state, dt) {
+    const p = state.player, pStage = STAGES[p.stageIdx], pLen = pStage.len, pPx = lenToPx(pLen), pBodyR = pPx * 0.34;
+    const mouthOffset = pPx * 0.44, mouthR = pPx * 0.25 * (p.evoTier3 === 'widejaw' ? 1.35 : 1.0);
+    const mX0 = wrapX(p.prevX + Math.cos(p.angle) * mouthOffset), mY0 = p.prevY + Math.sin(p.angle) * mouthOffset;
+    const mX1 = wrapX(p.x + Math.cos(p.angle) * mouthOffset), mY1 = p.y + Math.sin(p.angle) * mouthOffset;
+
+    let playerInInk = false;
+    for (const ink of state.inkClouds) if (wrapDistSq(p.x, p.y, ink.x, ink.y) < ink.r * ink.r) { playerInInk = true; break; }
+    let activeChasers = 0;
+    for (const f of state.fishes) if (f.aiState === 'chase' || f.aiState === 'windup' || f.aiState === 'lunge') activeChasers++;
+    const bossAttacking = state.boss && p.inBossArena && (state.boss.state === 'lockon' || state.boss.state === 'charge');
+    const silverbackCountByZone = { reef: 0, kelp: 0, ruins: 0 };
+    for (const f of state.fishes) if (f.species === 'silverback') silverbackCountByZone[getZoneAt(f.x).id]++;
+
+    for (let i = state.fishes.length - 1; i >= 0; i--) {
+      const f = state.fishes[i]; f.anim += dt;
+      if (f.inkCooldown > 0) f.inkCooldown -= dt;
+      if (f.mouthOpen > 0) f.mouthOpen = Math.max(0, f.mouthOpen - dt * 3);
+
+      const dxToP = wrapDeltaX(f.x, p.x), dyToP = p.y - f.y, distToP = Math.hypot(dxToP, dyToP);
+      if (distToP < state.cam.w * 0.55) markCodex(f.species, 'seen');
+
+      if (f.species === 'jellyfish') {
+        f.y = clamp(f.homeY + Math.sin(f.anim * 1.1) * 55, 180, WORLD_H - 180); f.x = wrapX(f.x + Math.sin(f.anim * 0.5) * 14 * dt);
+        if (distToP < lenToPx(f.len) * 0.48 + pBodyR * 0.7) p.slowTimer = 1.5;
+        continue;
+      }
+      if (f.species === 'octopus') {
+        f.y = clamp(f.homeY + Math.sin(f.anim * 1.6) * 18, 200, WORLD_H - 120);
+        if (distToP < 190 && f.inkCooldown <= 0) { f.inkCooldown = 8.0; state.inkClouds.push({ x: f.x, y: f.y, r: 220, life: 3.0 }); if (activeChasers > 0) markCodex('octopus', 'special'); }
+        continue;
+      }
+      if (f.species === 'turtle') {
+        let targetClam = state.world.clams[0], bestD = Infinity;
+        for (const c of state.world.clams) { if (c.cooldown > 0) continue; const d = wrapDistSq(f.x, f.y, c.x, c.y); if (d < bestD) { bestD = d; targetClam = c; } }
+        if (targetClam) {
+          const cdx = wrapDeltaX(f.x, targetClam.x), cdy = (targetClam.y - 110) - f.y, d = Math.hypot(cdx, cdy);
+          if (d > 90) { f.angle += clamp(angleDiff(f.angle, Math.atan2(cdy, cdx)), -dt * 1.6, dt * 1.6); f.x = wrapX(f.x + Math.cos(f.angle) * 78 * dt); f.y = clamp(f.y + Math.sin(f.angle) * 78 * dt, 160, WORLD_H - 130); }
+          else if (distToP < 260) markCodex('turtle', 'special');
+        }
+        continue;
+      }
+      if (f.species === 'eel') {
+        f.aiTimer -= dt;
+        if (f.state === 'idle') { f.extendPx = lerp(f.extendPx, 0, dt * 6); if (distToP < 420 && f.aiTimer <= 0) { f.state = 'warn'; f.aiTimer = 1.0; SFX.playWarning(clamp(dxToP / 500, -1, 1)); } }
+        else if (f.state === 'warn') { if (f.aiTimer <= 0) { f.state = 'lunge'; f.aiTimer = 0.75; } }
+        else if (f.state === 'lunge') {
+          f.extendPx = lerp(f.extendPx, 0.48 * W, dt * 9);
+          const headX = wrapX(f.x + f.dir * f.extendPx);
+          if (wrapDistSq(headX, f.y, p.x, p.y) < (46 + pBodyR) ** 2) hurtPlayer('深海巨怪', '洞穴红眼亮起后会猛冲，提前绕开洞口', headX, f.y, false);
+          if (f.aiTimer <= 0) { f.state = 'retract'; f.aiTimer = 2.6; if (distToP < 480 && p.invuln <= 0) markCodex('eel', 'special'); }
+        } else { f.extendPx = lerp(f.extendPx, 0, dt * 4.5); if (f.aiTimer <= 0) { f.state = 'idle'; f.aiTimer = 1.5; } }
+        continue;
+      }
+
+      if (f.species === 'puffer') { f.inflateTimer -= dt; if (f.inflateTimer <= 0) { f.inflated = !f.inflated; f.inflateTimer = f.inflated ? 2.0 : 3.0; } }
+      if (f.evolvingTimer > 0) {
+        f.evolvingTimer -= dt; f.vx *= 0.9; f.vy *= 0.9;
+        if (f.evolvingTimer <= 0) { f.species = 'silverback'; f.len = SPECIES.silverback.len; f.baseGrowth = SPECIES.silverback.growth; spawnBurst(f.x, f.y, '#ffffff', 16, 180); }
+        continue;
+      }
+
+      const isPredatorToPlayer = f.len >= 1.2 * pLen, isPreyToPlayer = pLen >= 1.2 * f.len;
+      const canChaseNow = state.elapsed >= 15 && !playerInInk && !p.inBossArena && !bossAttacking;
+      let speed = f.starterSlow ? 52 : (f.species === 'silver' ? 92 : f.species === 'yellowtail' ? 112 : f.species === 'flying' ? 135 : f.species === 'purple' ? 115 : f.species === 'golden' ? 175 : f.species === 'puffer' ? 62 : f.species === 'barracuda' ? 155 : f.species === 'silverback' ? 168 : 165);
+
+      if (f.species === 'flying') { f.aiTimer -= dt; if (f.aiTimer <= 0) { f.aiState = f.aiState === 'burst' ? 'pause' : 'burst'; f.aiTimer = f.aiState === 'burst' ? 1.0 : 1.1; } speed = f.aiState === 'burst' ? 240 : 42; }
+      else if ((f.species === 'barracuda' || f.species === 'silverback') && isPredatorToPlayer && canChaseNow) {
+        if (f.aiState === 'windup') { f.aiTimer -= dt; f.angle = Math.atan2(dyToP, dxToP); f.mouthOpen = 0.85; speed = 25; if (f.aiTimer <= 0) { f.aiState = 'lunge'; f.aiTimer = 0.65; } }
+        else if (f.aiState === 'lunge') { f.aiTimer -= dt; f.mouthOpen = 1.0; speed = 415; if (f.aiTimer <= 0) { f.aiState = 'recover'; f.aiTimer = 1.0; } }
+        else if (f.aiState === 'recover') { f.aiTimer -= dt; speed = 35; if (f.aiTimer <= 0) f.aiState = 'patrol'; }
+        else if (distToP < 0.45 * W && (activeChasers < 2 || f.isNemesis)) {
+          if (!state.nemesis && state.nemesisEatenAt === null && f.species === 'barracuda') { f.isNemesis = true; state.nemesis = f; state.nemesisMetAt = state.elapsed; }
+          if (!state.firstPredatorTipShown) { state.firstPredatorTipShown = true; state.slowMo = 0.5; showGestureCue('向上躲开', 2.0); }
+          f.aiState = 'windup'; f.aiTimer = 0.7; activeChasers++; SFX.playWarning(clamp(dxToP / 450, -1, 1));
+        }
+      } else if (f.species === 'reefshark' && isPredatorToPlayer && canChaseNow) {
+        if (f.aiState === 'chase') { f.chaseTimer += dt; f.mouthOpen = 0.75; f.angle += clamp(angleDiff(f.angle, Math.atan2(dyToP, dxToP)), -dt * 2.4, dt * 2.4); speed = 235; if (f.chaseTimer > 4.0 || distToP > 0.62 * W) { f.aiState = 'patrol'; f.chaseTimer = 0; } }
+        else if (distToP < 0.45 * W && activeChasers < 2) { f.aiState = 'chase'; f.chaseTimer = 0; activeChasers++; SFX.playWarning(clamp(dxToP / 450, -1, 1)); }
+      } else if (isPreyToPlayer && !(f.starterSlow && state.elapsed < 3.5) && distToP < (f.species === 'golden' ? 380 : f.starterSlow ? 140 : 240)) {
+        f.angle += clamp(angleDiff(f.angle, Math.atan2(-dyToP, -dxToP)), -dt * 4.2, dt * 4.2); speed *= f.starterSlow ? 0.9 : (f.species === 'golden' ? 1.45 : 1.25);
+      } else {
+        f.aiTimer -= dt;
+        if (f.aiTimer <= 0) { f.aiTimer = 1.6 + state.rng() * 2.4; f.angle = (Math.cos(f.angle) >= 0 ? 0 : Math.PI) + (Math.abs(f.y - f.homeY) > 180 ? Math.sign(f.homeY - f.y) * 0.45 : (state.rng() - 0.5) * 0.7); }
+        if (f.species === 'barracuda' && !f.isNemesis && distToP < state.cam.w * 0.6 && silverbackCountByZone[getZoneAt(f.x).id] < 1) {
+          for (let j = state.fishes.length - 1; j >= 0; j--) {
+            const sm = state.fishes[j];
+            if (sm.species === 'silver' && wrapDistSq(f.x, f.y, sm.x, sm.y) < 120 * 120) {
+              f.angle += clamp(angleDiff(f.angle, Math.atan2(sm.y - f.y, wrapDeltaX(f.x, sm.x))), -dt * 4, dt * 4);
+              if (wrapDistSq(f.x, f.y, sm.x, sm.y) < 42 * 42) { state.fishes.splice(j, 1); if (j < i) i--; f.eatenSmallCount++; if (f.eatenSmallCount >= 3) { f.evolvingTimer = 1.5; silverbackCountByZone[getZoneAt(f.x).id]++; } }
+              break;
+            }
+          }
+        }
+      }
+
+      f.vx = Math.cos(f.angle) * speed; f.vy = Math.sin(f.angle) * speed;
+      f.x = wrapX(f.x + f.vx * dt); f.y = clamp(f.y + f.vy * dt, 90, getSeafloorY(f.x) - 36);
+
+      const fPx = lenToPx(f.len), fBodyR = fPx * (f.species === 'puffer' && f.inflated ? 0.48 : 0.34);
+      if (f.species === 'puffer' && f.inflated) { if (wrapDistSq(p.x, p.y, f.x, f.y) < (pBodyR + fBodyR) ** 2) hurtPlayer('河豚', '河豚鼓起有刺会伤人，等泄气后再吃', f.x, f.y, false); continue; }
+      if (f.edible && pLen >= 1.2 * f.len) {
+        let eaten = false;
+        for (let s = 0; s <= 2; s++) { const sx = wrapX(mX0 + wrapDeltaX(mX0, mX1) * (s / 2)), sy = lerp(mY0, mY1, s / 2); if (wrapDistSq(sx, sy, f.x, f.y) <= (mouthR + fBodyR * 0.92) ** 2) { eaten = true; break; } }
+        if (eaten) { state.fishes.splice(i, 1); if (f.isNemesis) state.nemesis = null; grantGrowthAndScore(f); continue; }
+      }
+      if (f.len >= 1.2 * pLen) {
+        const predMouthX = wrapX(f.x + Math.cos(f.angle) * fPx * 0.42), predMouthY = f.y + Math.sin(f.angle) * fPx * 0.42;
+        if (wrapDistSq(predMouthX, predMouthY, p.x, p.y) <= (fPx * 0.24 + pBodyR * 0.85) ** 2) {
+          hurtPlayer(SPECIES[f.species].name, (f.species === 'barracuda' || f.species === 'silverback') ? '梭鱼直冲前会蓄力，向上下躲开' : '遇到红三角天敌，冲刺绕开', f.x, f.y, false);
+        }
+        continue;
+      }
+      const minSep = pBodyR + fBodyR, dSq = wrapDistSq(p.x, p.y, f.x, f.y);
+      if (dSq < minSep * minSep && dSq > 0.01) {
+        const d = Math.sqrt(dSq), nx = wrapDeltaX(f.x, p.x) / d, ny = (p.y - f.y) / d, push = (minSep - d) * 0.45;
+        p.x = wrapX(p.x + nx * push); p.y = clamp(p.y + ny * push, 90, getSeafloorY(p.x) - 36);
+        f.x = wrapX(f.x - nx * push); f.y = clamp(f.y - ny * push, 90, getSeafloorY(f.x) - 36);
+      }
+    }
+  }
+
+  function updateBoss(state, dt) {
+    const boss = state.boss; if (!boss) return;
+    boss.anim += dt;
+    const p = state.player, pStage = STAGES[p.stageIdx], arena = state.world.bossArena;
+    for (const pil of state.world.bossPillars) if (pil.hitFlash > 0) pil.hitFlash = Math.max(0, pil.hitFlash - dt * 3);
+    if (!p.inBossArena) {
+      boss.state = 'patrol';
+      const tx = arena.centerX + Math.cos(boss.anim * 0.45) * 650, ty = arena.centerY + Math.sin(boss.anim * 0.7) * 280;
+      const dx = wrapDeltaX(boss.x, tx), dy = ty - boss.y; boss.angle = Math.atan2(dy, dx); boss.x = wrapX(boss.x + dx * dt * 0.8); boss.y += dy * dt * 0.8; return;
+    }
+    boss.stateTimer -= dt;
+    const dxToP = wrapDeltaX(boss.x, p.x), dyToP = p.y - boss.y, distToP = Math.hypot(dxToP, dyToP);
+    if (boss.state === 'patrol' || boss.state === 'rest') {
+      boss.angle += clamp(angleDiff(boss.angle, Math.atan2(dyToP, dxToP)), -dt * 2.0, dt * 2.0);
+      boss.x = clamp(wrapX(boss.x + Math.cos(boss.angle) * 110 * dt), arena.minX + 180, arena.maxX - 180);
+      boss.y = clamp(boss.y + Math.sin(boss.angle) * 110 * dt, 240, WORLD_H - 240);
+      if (boss.stateTimer <= 0) { boss.state = 'lockon'; boss.stateTimer = boss.plates <= 1 ? 1.0 : 1.2; boss.chargeAngle = Math.atan2(dyToP, dxToP); SFX.playWarning(clamp(dxToP / 600, -1, 1)); }
+    } else if (boss.state === 'lockon') {
+      if (boss.stateTimer > 0.4) { boss.chargeAngle += clamp(angleDiff(boss.chargeAngle, Math.atan2(dyToP, dxToP)), -dt * 4.5, dt * 4.5); boss.angle = boss.chargeAngle; }
+      if (boss.stateTimer <= 0) { boss.state = 'charge'; boss.chargeDistLeft = 0.85 * W; SFX.playDash(); }
+    } else if (boss.state === 'charge') {
+      const step = Math.min(boss.chargeDistLeft, 790 * dt);
+      boss.x = wrapX(boss.x + Math.cos(boss.chargeAngle) * step); boss.y = clamp(boss.y + Math.sin(boss.chargeAngle) * step, 170, WORLD_H - 170);
+      boss.chargeDistLeft -= step;
+      if (boss.plates <= 2 && distToP < 360) { p.vx += Math.cos(boss.chargeAngle) * 180 * dt; p.vy += Math.sin(boss.chargeAngle) * 180 * dt; }
+      let hitPillar = false;
+      for (const pil of state.world.bossPillars) {
+        if (wrapDistSq(boss.x, boss.y, pil.x, pil.y) < (pil.r + 115) ** 2) {
+          hitPillar = true; pil.hitFlash = 1.0; boss.plates--; state.bossPlatesBroken++;
+          SFX.playArmorBreak(); if (SAVE.settings.shake) state.cam.shake = 22;
+          spawnSplash(pil.x, pil.y, 170, 'swirl'); spawnBurst(pil.x, pil.y, '#ffe866', 34, 320);
+          if (boss.plates <= 0) { boss.state = 'core_exposed'; boss.stateTimer = 8.0; showCallout('核心暴露', false, 2.5); }
+          else { boss.state = 'stunned'; boss.stateTimer = 2.0; }
+          break;
+        }
+      }
+      if (!hitPillar && distToP < 135 + lenToPx(pStage.len) * 0.3) hurtPlayer('深海霸主', '游至石柱前在最后 0.4 秒闪开，诱使霸主撞柱破甲', boss.x, boss.y, true);
+      if (!hitPillar && boss.chargeDistLeft <= 0) { boss.state = 'rest'; boss.stateTimer = 3.0; }
+    } else if (boss.state === 'stunned') { if (boss.stateTimer <= 0) { boss.state = 'rest'; boss.stateTimer = 1.6; } }
+    else if (boss.state === 'core_exposed') {
+      boss.x = wrapX(boss.x + Math.cos(boss.anim * 2) * 35 * dt); boss.y = clamp(boss.y + Math.sin(boss.anim * 2.6) * 35 * dt, 260, WORLD_H - 260);
+      const mouthX = wrapX(p.x + Math.cos(p.angle) * lenToPx(pStage.len) * 0.46), mouthY = p.y + Math.sin(p.angle) * lenToPx(pStage.len) * 0.46;
+      if (wrapDistSq(mouthX, mouthY, boss.x, boss.y) < (lenToPx(4.0) * 0.42 + lenToPx(pStage.len) * 0.28) ** 2) {
+        state.bossKilledAt = state.elapsed; markCodex('boss', 'eaten'); markCodex('boss', 'special');
+        SFX.playVictory(); spawnBurst(boss.x, boss.y, '#ffe866', 50, 380); spawnBurst(boss.x, boss.y, '#38f8ff', 35, 300);
+        state.boss = null; p.inBossArena = false;
+        if (state.mode === 'endless') { state.score += 1500; state.bossRespawnTimer = 120; showCallout('霸主吞噬 +1500', false, 3.0); }
+        else finishRun({ victory: true, reason: 'boss_swallowed' });
+        return;
+      }
+      if (boss.stateTimer <= 0) { boss.plates = 1; boss.state = 'rest'; boss.stateTimer = 2.5; }
+    }
+  }
+
+  function updateEffects(state, dt) {
+    for (let i = state.particles.length - 1; i >= 0; i--) { const pt = state.particles[i]; pt.life -= dt; if (pt.life <= 0) { state.particles.splice(i, 1); continue; } pt.x = wrapX(pt.x + pt.vx * dt); pt.y += pt.vy * dt; pt.vx *= 0.96; }
+    for (let i = state.splashes.length - 1; i >= 0; i--) { state.splashes[i].life -= dt; if (state.splashes[i].life <= 0) state.splashes.splice(i, 1); }
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) { const ft = state.floatTexts[i]; ft.life -= dt; if (ft.life <= 0) { state.floatTexts.splice(i, 1); continue; } ft.y -= 46 * dt; }
+    for (let i = state.inkClouds.length - 1; i >= 0; i--) { state.inkClouds[i].life -= dt; if (state.inkClouds[i].life <= 0) state.inkClouds.splice(i, 1); }
+    for (let i = state.whales.length - 1; i >= 0; i--) { const w = state.whales[i]; w.life -= dt; w.x = wrapX(w.x + w.dir * 135 * dt); if (w.life <= 0) state.whales.splice(i, 1); }
+  }
+
+  function updateCamera(state, dt) {
+    const p = state.player, stage = STAGES[p.stageIdx];
+    state.cam.w = lerp(state.cam.w, p.inBossArena ? 2.4 * W : stage.camW, dt * 2.4);
+    state.cam.leadX = lerp(state.cam.leadX, Math.cos(p.angle) * state.cam.w * 0.15, dt * 3.0);
+    state.cam.leadY = lerp(state.cam.leadY, Math.sin(p.angle) * (state.cam.w * (viewH / viewW)) * 0.12, dt * 3.0);
+    state.cam.x = wrapX(state.cam.x + wrapDeltaX(state.cam.x, wrapX(p.x + state.cam.leadX)) * Math.min(1, dt * 6.5));
+    const camH = state.cam.w * (viewH / viewW), minY = Math.min(WORLD_H * 0.5, camH * 0.5), maxY = Math.max(WORLD_H * 0.5, WORLD_H - camH * 0.5);
+    state.cam.y = lerp(state.cam.y, clamp(p.y + state.cam.leadY, minY, maxY), Math.min(1, dt * 6.5));
+    if (state.cam.shake > 0) state.cam.shake = Math.max(0, state.cam.shake - dt * 38);
+  }
+
+  /* =========================================================
+     6. WORLD RENDERING
+     ========================================================= */
+  function drawPaintedBiomeBackdrop(camX, camY, timeSec) {
+    const wx = wrapX(camX), edge = 0.85 * W;
+    let wS = 0, wK = 0, wR = 0;
+    if (wx < 6 * W - edge) wS = 1;
+    else if (wx < 6 * W) { const t = (wx - (6 * W - edge)) / edge; wS = 1 - t; wK = t; }
+    else if (wx < 12 * W - edge) wK = 1;
+    else if (wx < 12 * W) { const t = (wx - (12 * W - edge)) / edge; wK = 1 - t; wR = t; }
+    else if (wx < 18 * W - edge) wR = 1;
+    else { const t = (wx - (18 * W - edge)) / edge; wR = 1 - t; wS = t; }
+
+    const depthFrac = clamp((camY - H * 0.5) / (WORLD_H - H), 0, 1);
+    const drawLayer = (img, alpha) => {
+      if (alpha <= 0.01 || !img || !img.complete || !img.naturalWidth) return;
+      ctx.save(); ctx.globalAlpha = alpha;
+      // Frame the sunlit water + distant ruins upper-mid 82% of the panorama so static painted foreground corals stay deep in parallax behind our grounded 1x seafloor!
+      const tileH = viewH * 1.42, tileW = tileH * (img.naturalWidth / img.naturalHeight);
+      const scrollX = (camX * 0.18) % (tileW * 2), offsetY = -depthFrac * (tileH - viewH) * 0.42;
+      for (let idx = -1; idx <= Math.ceil(viewW / tileW) + 2; idx++) {
+        const drawX = idx * tileW - scrollX;
+        if (drawX > viewW + tileW || drawX + tileW < -tileW) continue;
+        ctx.save();
+        if (((idx % 2) + 2) % 2 === 1) { ctx.translate(drawX + tileW, offsetY); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, tileW + 2, tileH); }
+        else ctx.drawImage(img, drawX, offsetY, tileW + 2, tileH);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
+
+    const fg = ctx.createLinearGradient(0, 0, 0, viewH);
+    fg.addColorStop(0, '#00b4f0'); fg.addColorStop(0.55, '#0268b8'); fg.addColorStop(1, '#042f66');
+    ctx.fillStyle = fg; ctx.fillRect(0, 0, viewW, viewH);
+    drawLayer(IMG.bgShallows, wS); drawLayer(IMG.bgKelp, wK); drawLayer(IMG.bgRuins, wR);
+
+    // Subtle underwater atmospheric depth veil separating distant parallax scenery from crisp 1x foreground world
+    const haze = ctx.createLinearGradient(0, viewH * 0.45, 0, viewH);
+    haze.addColorStop(0, 'rgba(4, 58, 122, 0)');
+    haze.addColorStop(1, 'rgba(4, 48, 108, 0.28)');
+    ctx.fillStyle = haze; ctx.fillRect(0, viewH * 0.45, viewW, viewH * 0.55);
+
+    if (IMG.world && IMG.world.complete && IMG.world.naturalWidth) {
+      ctx.save();
+      ctx.globalAlpha = 0.26 + Math.sin(timeSec * 0.9) * 0.05;
+      const rayW = viewW * 0.32, rayH = viewH * 0.62;
+      for (let i = 0; i < 3; i++) {
+        const rx = ((i * viewW * 0.42 - (camX * 0.08) % (viewW * 1.26)) + viewW * 1.26) % (viewW * 1.26) - rayW * 0.3;
+        drawSprite(ctx, IMG.world, WORLD_SPRITES.lightRays, rx + rayW * 0.5, rayH * 0.42, rayW, rayH);
+      }
+      ctx.globalAlpha = 0.4;
+      for (let s = 0; s < 3; s++) {
+        const sx = (((s * 430 + timeSec * 22 - camX * 0.16) % (viewW + 260)) + (viewW + 260)) % (viewW + 260) - 130;
+        const sy = viewH * (0.2 + s * 0.16) + Math.sin(timeSec * 0.8 + s) * 14;
+        drawSprite(ctx, IMG.world, WORLD_SPRITES.bgSchool, sx, sy, 130, 66);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Draw a sprite strictly anchored at its bottom-center (x, baseY) with optional underwater current shear sway
+  function drawGroundedSwaySprite(targetCtx, img, box, x, baseY, drawW, drawH, swayShear = 0, flip = false) {
+    if (!img || !img.complete || !img.naturalWidth) return;
+    targetCtx.save();
+    targetCtx.translate(x, baseY);
+    if (swayShear !== 0) targetCtx.transform(1, 0, swayShear, 1, 0, 0);
+    if (flip) targetCtx.scale(-1, 1);
+    targetCtx.drawImage(img, box[0], box[1], box[2], box[3], -drawW * 0.5, -drawH, drawW, drawH);
+    targetCtx.restore();
+  }
+
+  function renderWorld(state, timeSec) {
+    const cam = state.cam, scale = viewW / cam.w, camH = viewH / scale, halfW = cam.w * 0.5, halfH = camH * 0.5;
+    ctx.save(); ctx.scale(dpr, dpr);
+    drawPaintedBiomeBackdrop(cam.x, cam.y, timeSec);
+
+    const shakeX = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake : 0, shakeY = cam.shake > 0 ? (Math.random() - 0.5) * cam.shake : 0;
+    ctx.save(); ctx.translate(viewW * 0.5 + shakeX, viewH * 0.5 + shakeY); ctx.scale(scale, scale); ctx.translate(0, -cam.y);
+    const relX = (wx) => wrapDeltaX(cam.x, wx);
+    const zoneId = getZoneAt(cam.x).id;
+
+    // 1. Ocean Current Ribbons
+    for (const cur of state.world.currents) {
+      const cx = relX(cur.x + cur.w * 0.5); if (Math.abs(cx) > halfW + cur.w * 0.55) continue;
+      ctx.save(); ctx.fillStyle = 'rgba(130, 238, 255, 0.1)'; ctx.fillRect(cx - cur.w * 0.5, cur.y, cur.w, cur.h);
+      ctx.strokeStyle = 'rgba(220, 250, 255, 0.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (let row = 0; row < 4; row++) {
+        const ry = cur.y + 65 + row * 92, offset = ((timeSec * 220 * cur.dirX) % 280 + 280) % 280;
+        for (let sx = -cur.w * 0.5; sx < cur.w * 0.5; sx += 280) {
+          const px = cx + sx + offset - 140; if (Math.abs(px) > halfW + 180) continue;
+          ctx.beginPath(); ctx.moveTo(px - 50 * cur.dirX, ry); ctx.lineTo(px + 50 * cur.dirX, ry);
+          ctx.lineTo(px + 34 * cur.dirX, ry - 11); ctx.moveTo(px + 50 * cur.dirX, ry); ctx.lineTo(px + 34 * cur.dirX, ry + 11); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 2. Grounded Monumental Boss Pillars (solid carved stone columns rising from seafloor — ZERO floating discs!)
+    for (const pil of state.world.bossPillars) {
+      const px = relX(pil.x); if (Math.abs(px) > halfW + 180) continue;
+      const topY = pil.y - pil.r * 0.95;
+      const colW = pil.r * 1.48;
+      const colH = pil.baseY - topY + 60;
+      ctx.save();
+      // Main carved stone shaft extending solidly into seafloor
+      const shaftG = ctx.createLinearGradient(px - colW * 0.5, 0, px + colW * 0.5, 0);
+      shaftG.addColorStop(0, '#182447');
+      shaftG.addColorStop(0.35, pil.hitFlash > 0 ? '#fff6b0' : '#4a6499');
+      shaftG.addColorStop(0.7, '#273a69');
+      shaftG.addColorStop(1, '#101833');
+      ctx.fillStyle = shaftG; ctx.strokeStyle = '#091326'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(px - colW * 0.5, topY, colW, colH, [18, 18, 0, 0]); ctx.fill(); ctx.stroke();
+      // Carved stone capital cap
+      ctx.fillStyle = '#364d82';
+      ctx.beginPath(); ctx.roundRect(px - colW * 0.62, topY - 18, colW * 1.24, 34, 10); ctx.fill(); ctx.stroke();
+      // Glowing Atlantean trident rune core at collision drum (pil.y)
+      ctx.strokeStyle = pil.hitFlash > 0 ? '#ffffff' : (state.player.inBossArena ? '#38f8ff' : 'rgba(56, 248, 255, 0.55)');
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(px, pil.y, pil.r * 0.52, 0, Math.PI * 2);
+      ctx.moveTo(px, pil.y - 36); ctx.lineTo(px, pil.y + 42);
+      ctx.moveTo(px - 18, pil.y - 16); ctx.lineTo(px, pil.y - 34); ctx.lineTo(px + 18, pil.y - 16);
+      ctx.stroke();
+      // Grounded base rocks around pillar foot
+      drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.rock1, px, pil.baseY + 8, colW * 1.9, 92, 0, false);
+      ctx.restore();
+    }
+
+    // 3. Grounded Boss Arena Stone Gate (Twin obelisks rising from seafloor!)
+    {
+      const gx = relX(state.world.bossGate.x);
+      if (Math.abs(gx) < halfW + 260) {
+        const gFloor = getSeafloorY(state.world.bossGate.x);
+        ctx.save();
+        const gGrad = ctx.createLinearGradient(gx - 46, 0, gx + 46, 0);
+        gGrad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        gGrad.addColorStop(0.5, state.bossSpawned ? 'rgba(255, 175, 50, 0.32)' : 'rgba(56, 220, 255, 0.18)');
+        gGrad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = gGrad; ctx.fillRect(gx - 46, gFloor - 660, 92, 660);
+        // Grounded stone gate base pillars on seafloor
+        const obG = ctx.createLinearGradient(gx - 55, 0, gx + 55, 0);
+        obG.addColorStop(0, '#1a284f'); obG.addColorStop(0.5, '#3b528a'); obG.addColorStop(1, '#111a38');
+        ctx.fillStyle = obG; ctx.strokeStyle = '#091326'; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.roundRect(gx - 52, gFloor - 180, 104, 210, [14, 14, 0, 0]); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = state.bossSpawned ? '#ffe866' : '#38f8ff'; ctx.lineWidth = 3;
+        ctx.strokeRect(gx - 24, gFloor - 145, 48, 86);
+        drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.rock1, gx, gFloor + 26, 220, 96, 0, false);
+        ctx.restore();
+      }
+    }
+
+    // 4. Grounded Rock Spires, Crevice Arches & Reef Mounds (ZERO floating rocks!)
+    for (const obs of state.world.obstacles) {
+      const ox = relX(obs.x); if (Math.abs(ox) > halfW + obs.r + 160) continue;
+      const box = WORLD_SPRITES[obs.sprite || 'rock1'];
+      const drawW = obs.r * 2.55, drawH = drawW * (box[3] / box[2]);
+
+      if (obs.kind === 'archRoof') {
+        // Grounded seabed rock tunnel arch with left & right stone buttresses rooted to seafloor!
+        const fy = getSeafloorY(obs.x);
+        ctx.save();
+        ctx.fillStyle = obs.zone === 'reef' ? '#1e4287' : '#0f4c4c';
+        ctx.strokeStyle = '#091326'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.roundRect(ox - obs.r * 1.15, obs.y, 46, fy - obs.y + 40, 10);
+        ctx.roundRect(ox + obs.r * 1.15 - 46, obs.y, 46, fy - obs.y + 40, 10);
+        ctx.fill(); ctx.stroke();
+        drawSprite(ctx, IMG.world, box, ox, obs.y, drawW * 1.12, drawH * 1.05);
+        // Swaying coral on top of the arch roof!
+        const sw = Math.sin(timeSec * 1.8 + ox * 0.01) * 0.1;
+        drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.coralPink, ox, obs.y - drawH * 0.32, 74, 68, sw, false);
+        ctx.restore();
+      } else if (obs.kind === 'spire') {
+        // Tall rocky outcrop rising continuously from seafloor up to obs.y!
+        const topW = obs.r * 1.65, baseW = obs.r * 2.35;
+        const fy = obs.baseY || (getSeafloorY(obs.x) + 24);
+        ctx.save();
+        const sg = ctx.createLinearGradient(ox - baseW * 0.5, obs.y, ox + baseW * 0.5, fy);
+        if (obs.zone === 'reef') { sg.addColorStop(0, '#2b6cb8'); sg.addColorStop(0.55, '#194082'); sg.addColorStop(1, '#0e2859'); }
+        else if (obs.zone === 'kelp') { sg.addColorStop(0, '#1e6e68'); sg.addColorStop(0.55, '#114a4a'); sg.addColorStop(1, '#0a2f33'); }
+        else { sg.addColorStop(0, '#3a4b82'); sg.addColorStop(0.55, '#202b54'); sg.addColorStop(1, '#101633'); }
+        ctx.fillStyle = sg; ctx.strokeStyle = '#091326'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(ox - topW * 0.48, obs.y + 8);
+        ctx.lineTo(ox + topW * 0.48, obs.y + 8);
+        ctx.lineTo(ox + baseW * 0.5, fy + 20);
+        ctx.lineTo(ox - baseW * 0.5, fy + 20);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Crowned with shaded rock sprite + gently swaying coral rooted on its crest!
+        drawSprite(ctx, IMG.world, box, ox, obs.y + 4, drawW, drawH);
+        const sw = Math.sin(timeSec * 1.7 + (obs.phase || 0)) * 0.11;
+        const cBox = WORLD_SPRITES[obs.topCoral || 'coralOrange'];
+        drawGroundedSwaySprite(ctx, IMG.world, cBox, ox + 6, obs.y - drawH * 0.28, cBox[2] * 0.95, cBox[3] * 0.95, sw, false);
+        ctx.restore();
+      } else {
+        // Seabed mound resting directly on seafloor!
+        const fy = obs.baseY || (getSeafloorY(obs.x) + 24);
+        drawGroundedSwaySprite(ctx, IMG.world, box, ox, fy + 6, drawW, drawH * 1.15, 0, false);
+        const sw = Math.sin(timeSec * 1.7 + (obs.phase || 0)) * 0.1;
+        const cBox = WORLD_SPRITES[obs.topCoral || 'coralPink'];
+        drawGroundedSwaySprite(ctx, IMG.world, cBox, ox - 8, fy - drawH * 0.72, cBox[2] * 0.85, cBox[3] * 0.85, sw, false);
+      }
+    }
+
+    // 5. Continuous 1.0x Grounded Seafloor Terrain Layer (eliminates double-floor parallax mismatch!)
+    if (cam.y + halfH > WORLD_H - 220) {
+      ctx.save();
+      const step = 48;
+      const startX = Math.floor((-halfW - 120) / step) * step;
+      const endX = halfW + 160;
+      const floorGrad = ctx.createLinearGradient(0, WORLD_H - 130, 0, WORLD_H + 140);
+      if (zoneId === 'reef') {
+        floorGrad.addColorStop(0, '#ffe28a'); floorGrad.addColorStop(0.45, '#e8b354'); floorGrad.addColorStop(1, '#9e6820');
+      } else if (zoneId === 'kelp') {
+        floorGrad.addColorStop(0, '#36a392'); floorGrad.addColorStop(0.45, '#196961'); floorGrad.addColorStop(1, '#0b3838');
+      } else {
+        floorGrad.addColorStop(0, '#3e5aa8'); floorGrad.addColorStop(0.45, '#1d2d66'); floorGrad.addColorStop(1, '#0b1230');
+      }
+      ctx.fillStyle = floorGrad;
+      ctx.beginPath();
+      ctx.moveTo(startX, WORLD_H + 220);
+      for (let rx = startX; rx <= endX; rx += step) {
+        ctx.lineTo(rx, getSeafloorY(cam.x + rx));
+      }
+      ctx.lineTo(endX, WORLD_H + 220);
+      ctx.closePath();
+      ctx.fill();
+      // Shimmering caustic light highlight along sand ridge
+      ctx.strokeStyle = zoneId === 'reef' ? 'rgba(255, 250, 210, 0.65)' : zoneId === 'kelp' ? 'rgba(130, 255, 220, 0.42)' : 'rgba(90, 235, 255, 0.45)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      for (let rx = startX; rx <= endX; rx += step) {
+        const sy = getSeafloorY(cam.x + rx) + 5;
+        if (rx === startX) ctx.moveTo(rx, sy); else ctx.lineTo(rx, sy);
+      }
+      ctx.stroke();
+      // Comic dark ink top edge contour
+      ctx.strokeStyle = '#091830'; ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let rx = startX; rx <= endX; rx += step) {
+        const sy = getSeafloorY(cam.x + rx);
+        if (rx === startX) ctx.moveTo(rx, sy); else ctx.lineTo(rx, sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Grounded Reef Gateways (planted solidly onto seafloor!)
+    for (const arch of state.world.arches) {
+      const ax = relX(arch.x); if (Math.abs(ax) > halfW + 420) continue;
+      const fl = getSeafloorY(arch.x - arch.w * 0.52) + 18;
+      const fr = getSeafloorY(arch.x + arch.w * 0.52) + 18;
+      const sw = Math.sin(timeSec * 1.5 + arch.x * 0.004) * 0.06;
+      drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.reefCluster1, ax - arch.w * 0.52, fl, 240, 118, sw, false);
+      drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.reefCluster2, ax + arch.w * 0.52, fr, 220, 124, -sw, true);
+    }
+
+    // 7. Grounded Giant Eel Caves (built into solid seabed rock mounds!)
+    for (const cave of state.world.eelCaves) {
+      const cx = relX(cave.x); if (Math.abs(cx) > halfW + 180) continue;
+      const fy = cave.baseY || (getSeafloorY(cave.x) + 22);
+      drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.rock1, cx, fy + 6, 230, 118, 0, false);
+      ctx.save(); ctx.translate(cx, cave.y);
+      ctx.fillStyle = '#050a18'; ctx.strokeStyle = '#1b3566'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 44, 52, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8. Grounded Swaying Corals, Starfish & Shells (rooted strictly in seafloor, gently swaying with current!)
+    for (const pr of state.world.props) {
+      const px = relX(pr.x); if (Math.abs(px) > halfW + 260 || Math.abs(pr.y - cam.y) > halfH + 240) continue;
+      const box = WORLD_SPRITES[pr.key]; if (!box) continue;
+      const sway = pr.swayAmp ? Math.sin(timeSec * 1.65 + pr.phase) * pr.swayAmp : 0;
+      drawGroundedSwaySprite(ctx, IMG.world, box, px, pr.y, box[2] * pr.scale, box[3] * pr.scale, sway, pr.flip);
+    }
+
+    // 9. Grounded Pearl Clams nestled on seafloor sand
+    for (const clam of state.world.clams) {
+      const cx = relX(clam.x); if (Math.abs(cx) > halfW + 140) continue;
+      const fy = getSeafloorY(clam.x) + 14;
+      if (clam.cooldown <= 0) {
+        const pg = ctx.createRadialGradient(cx, fy - 42, 6, cx, fy - 42, 64);
+        pg.addColorStop(0, 'rgba(255, 248, 180, 0.72)'); pg.addColorStop(1, 'rgba(255, 220, 80, 0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, fy - 42, 64, 0, Math.PI * 2); ctx.fill();
+        drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.clamOpen, cx, fy, 114, 100, 0, false);
+      } else {
+        drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.clamClosed, cx, fy, 94, 62, 0, false);
+      }
+    }
+
+    // 10. Whales, NPCs, Boss, Player
+    for (const w of state.whales) {
+      const wx = relX(w.x); if (Math.abs(wx) > halfW + 520) continue;
+      ctx.save(); ctx.translate(wx, w.y); ctx.scale(w.dir, 1); ctx.fillStyle = 'rgba(7, 36, 78, 0.55)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 260, 82, 0, 0, Math.PI * 2); ctx.moveTo(-220, 0); ctx.lineTo(-330, -70); ctx.lineTo(-310, 50); ctx.fill(); ctx.restore();
+    }
+
+    for (const f of state.fishes) { const fx = relX(f.x); if (Math.abs(fx) > halfW + 320 || Math.abs(f.y - cam.y) > halfH + 320) continue; f.drawX = fx; drawNpcFish(ctx, f); }
+    if (state.boss) { const bx = relX(state.boss.x); if (Math.abs(bx) < halfW + 560) { state.boss.drawX = bx; drawBoss(ctx, state.boss); } }
+
+    {
+      const p = state.player, stage = STAGES[p.stageIdx], px = relX(p.x);
+      ctx.save(); ctx.translate(px, p.y);
+      if (p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0 && !SAVE.settings.reduceFlash) ctx.globalAlpha = 0.55;
+      drawPlayerFish(ctx, { pxLen: lenToPx(stage.len), angle: p.angle, swimPhase: p.swimPhase, mouthOpen: p.mouthOpen, evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: p.evoTier3 === 'spiny' && p.shieldCd <= 0, hitFlash: p.hitFlash, evoGlow: p.evoGlow, stageId: stage.id, isDashing: p.dashTimer > 0 });
+      ctx.restore();
+    }
+
+    // 11. Foreground Swaying Kelp strictly rooted in seafloor (translucent when player swims behind!)
+    for (const k of state.world.kelpPatches) {
+      const kx = relX(k.x); if (Math.abs(kx) > halfW + 240) continue;
+      const box = WORLD_SPRITES[k.key]; if (!box) continue;
+      const overlap = Math.abs(wrapDeltaX(k.x, state.player.x)) < 120 && state.player.y > k.y - k.h * 0.65;
+      ctx.save(); ctx.globalAlpha = overlap ? 0.3 : 0.92;
+      const drawH = k.h * 0.62, sway = Math.sin(timeSec * 1.45 + k.phase) * 0.14;
+      drawGroundedSwaySprite(ctx, IMG.world, box, kx, k.y, drawH * (box[2] / box[3]), drawH, sway, k.flip);
+      ctx.restore();
+    }
+    for (const sp of state.splashes) {
+      const sx = relX(sp.x); if (Math.abs(sx) > halfW + 140) continue;
+      const t = 1 - sp.life / sp.maxLife, box = sp.kind === 'swirl' ? WORLD_SPRITES.swirl : WORLD_SPRITES.splash, sz = sp.size * (0.75 + t * 0.65);
+      ctx.save(); ctx.globalAlpha = clamp(1 - t, 0, 1); ctx.translate(sx, sp.y); if (sp.kind === 'swirl') ctx.rotate(t * 3.5);
+      drawSprite(ctx, IMG.world, box, 0, 0, sz, sz * (box[3] / box[2])); ctx.restore();
+    }
+    for (const ink of state.inkClouds) {
+      const ix = relX(ink.x); if (Math.abs(ix) > halfW + ink.r) continue;
+      ctx.save(); const ig = ctx.createRadialGradient(ix, ink.y, 20, ix, ink.y, ink.r);
+      ig.addColorStop(0, `rgba(12, 8, 28, ${Math.min(0.86, ink.life * 0.45)})`); ig.addColorStop(1, 'rgba(12, 8, 28, 0)');
+      ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(ix, ink.y, ink.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (const pt of state.particles) {
+      const px = relX(pt.x); if (Math.abs(px) > halfW + 40) continue;
+      ctx.save(); ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+      if (pt.kind === 'spriteBubble') drawSprite(ctx, IMG.world, WORLD_SPRITES.bubble1, px, pt.y, pt.r * 2.1, pt.r * 2.1);
+      else { ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(px, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+
+    // Pure Icon Clarity Indicators (Max 3 nearby targets — NO text!)
+    if (appState === 'playing' || appState === 'paused') {
+      const p = state.player, pLen = STAGES[p.stageIdx].len, candidates = [];
+      for (const f of state.fishes) {
+        const fx = relX(f.x);
+        if (Math.abs(fx) > halfW - 30 || Math.abs(f.y - cam.y) > halfH - 30) continue;
+        const d = Math.hypot(wrapDeltaX(p.x, f.x), f.y - p.y); if (d > cam.w * 0.48) continue;
+        let kind = null, prio = 0;
+        if (f.species === 'puffer' && f.inflated) { kind = 'spike'; prio = 95 - d * 0.08; }
+        else if (f.len >= 1.2 * pLen) { kind = 'danger'; prio = 100 - d * 0.1 + (f.isNemesis ? 20 : 0); }
+        else if (f.edible && pLen >= 1.2 * f.len) { kind = f.isNemesis ? 'revenge_edible' : 'edible'; prio = (f.isNemesis ? 115 : 65) - d * 0.08 + f.baseGrowth * 0.35; }
+        if (kind) candidates.push({ f, fx, kind, prio });
+      }
+      candidates.sort((a, b) => b.prio - a.prio);
+      for (const { f, fx, kind } of candidates.slice(0, 3)) {
+        const yTop = f.y - lenToPx(f.len) * 0.52 - 20;
+        ctx.save(); ctx.translate(fx, yTop);
+        if (kind === 'edible' || kind === 'revenge_edible') {
+          const col = kind === 'revenge_edible' ? '#4ade80' : '#38f8ff', bob = Math.sin(timeSec * 8) * 3;
+          ctx.fillStyle = col; ctx.strokeStyle = '#091326'; ctx.lineWidth = 2.6;
+          [[-14 - bob, 1], [14 + bob, -1]].forEach(([ox, dir]) => { ctx.beginPath(); ctx.moveTo(ox + 8 * dir, 0); ctx.lineTo(ox - 5 * dir, -7); ctx.lineTo(ox - 5 * dir, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+        } else if (kind === 'danger') {
+          ctx.fillStyle = '#ff6b1a'; ctx.strokeStyle = '#1c0902'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, 8); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, 5);
+        } else if (kind === 'spike') {
+          // Pure spiky star icon instead of text!
+          ctx.fillStyle = '#ffe866'; ctx.strokeStyle = '#1c0902'; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let s = 0; s < 12; s++) { const a = (s / 12) * Math.PI * 2, r = s % 2 === 0 ? 13 : 6; if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    for (const ft of state.floatTexts) {
+      const fx = relX(ft.x); if (Math.abs(fx) > halfW + 80) continue;
+      ctx.save(); ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
+      ctx.font = `900 ${ft.size}px "PingFang SC", sans-serif`; ctx.textAlign = 'center';
+      ctx.lineWidth = 4.5; ctx.strokeStyle = '#091326'; ctx.strokeText(ft.text, fx, ft.y);
+      ctx.fillStyle = ft.color; ctx.fillText(ft.text, fx, ft.y); ctx.restore();
+    }
+    ctx.restore();
+
+    // Pure Icon Edge Trackers (NO wordy badges!)
+    if (appState === 'playing') {
+      const p = state.player, stageId = STAGES[p.stageIdx].id, pointers = [];
+      if (stageId >= 4 && state.nemesis && state.nemesisEatenAt === null) pointers.push({ x: state.nemesis.x, y: state.nemesis.y, color: '#4ade80', kind: 'nemesis' });
+      if (stageId >= 5 && state.boss && !p.inBossArena) pointers.push({ x: state.world.bossGate.x, y: state.world.bossGate.y, color: '#ff9d2e', kind: 'boss' });
+      if (p.inBossArena) pointers.push({ x: state.world.bossGate.x - 160, y: state.world.bossGate.y, color: '#7dd3fc', kind: 'exit' });
+      if (p.evoTier4 === 'tracker') {
+        let bestRare = null, bestD = Infinity;
+        for (const f of state.fishes) if (f.species === 'golden' || f.species === 'silverback') { const d = wrapDistSq(p.x, p.y, f.x, f.y); if (d < bestD) { bestD = d; bestRare = f; } }
+        if (bestRare) pointers.push({ x: bestRare.x, y: bestRare.y, color: '#ffe866', kind: 'rare' });
+      }
+      for (const ptr of pointers) {
+        const sx = viewW * 0.5 + wrapDeltaX(cam.x, ptr.x) * scale, sy = viewH * 0.5 + (ptr.y - cam.y) * scale;
+        if (sx > 48 && sx < viewW - 48 && sy > 80 && sy < viewH - 48) continue;
+        const a = Math.atan2(sy - viewH * 0.5, sx - viewW * 0.5);
+        const ex = clamp(viewW * 0.5 + Math.cos(a) * (viewW * 0.45), 42, viewW - 42);
+        const ey = clamp(viewH * 0.5 + Math.sin(a) * (viewH * 0.42), 88, viewH - 42);
+        ctx.save(); ctx.translate(ex, ey);
+        ctx.fillStyle = 'rgba(7, 24, 58, 0.88)'; ctx.strokeStyle = ptr.color; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Directional chevron
+        ctx.save(); ctx.rotate(a); ctx.fillStyle = ptr.color;
+        ctx.beginPath(); ctx.moveTo(27, 0); ctx.lineTo(18, -7); ctx.lineTo(18, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+        // Mini icon inside circle
+        ctx.fillStyle = ptr.color;
+        if (ptr.kind === 'boss') { ctx.beginPath(); ctx.moveTo(-7, 5); ctx.lineTo(-4, -6); ctx.lineTo(0, 0); ctx.lineTo(4, -6); ctx.lineTo(7, 5); ctx.closePath(); ctx.fill(); }
+        else if (ptr.kind === 'nemesis') { ctx.strokeStyle = ptr.color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+      }
+    }
+
+    if (joy.active && appState === 'playing') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(186, 240, 255, 0.65)'; ctx.fillStyle = 'rgba(14, 165, 233, 0.16)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(joy.originX, joy.originY, joy.maxR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe866'; ctx.strokeStyle = '#091326'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(joy.originX + joy.vecX * joy.maxR, joy.originY + joy.vecY * joy.maxR, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     7. HUD, VISUAL CODEX GALLERY, ICON DOCKS & MODALS
+     ========================================================= */
+  function renderAvatarCanvas() {
+    avatarCtx.clearRect(0, 0, 128, 128); if (!G) return;
+    const p = G.player, stage = STAGES[p.stageIdx];
+    avatarCtx.save(); avatarCtx.translate(64, 64);
+    drawPlayerFish(avatarCtx, { pxLen: 70, angle: 0, swimPhase: 0.2, mouthOpen: 0, evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: false, stageId: stage.id });
+    avatarCtx.restore();
+  }
+  function renderBossAvatarCanvas() {
+    bossAvatarCtx.clearRect(0, 0, 108, 108);
+    bossAvatarCtx.save(); bossAvatarCtx.translate(54, 54);
+    const box = HERO_SPRITES.bossShark;
+    drawSprite(bossAvatarCtx, IMG.heroBoss, box, 4, 2, 104, 104 * (box[3] / box[2]));
+    bossAvatarCtx.restore();
+  }
+
+  let gestureCueTimer = 0;
+  function showGestureCue(text, dur = 2.0) {
+    const el = document.getElementById('gesture-cue');
+    el.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="#ffe866" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${text}</span>`;
+    el.style.display = 'inline-flex'; gestureCueTimer = dur;
+  }
+
+  const PERK_ICONS_SVG = {
+    bolt:   '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg>',
+    shield: '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.4 9.2-8 10-4.6-.8-8-5-8-10V6l8-4z" fill="#2b1200"/></svg>',
+    bite:   '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 8l4 4 4-4 4 4 4-4v8l-4-4-4 4-4-4-4 4V8z" fill="#fff"/></svg>',
+    turn:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eye:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="#ffe866"/></svg>'
+  };
+
+  function updateHUD(dt) {
+    if (!G) return;
+    const p = G.player, stage = STAGES[p.stageIdx];
+    document.getElementById('hud-lv').textContent = `Lv.${stage.id}`;
+    const fillEl = document.getElementById('hud-growth-fill');
+    if (p.stageIdx >= STAGES.length - 1) { fillEl.style.width = '100%'; fillEl.classList.add('maxed'); }
+    else { fillEl.style.width = clamp(((p.growth - stage.req) / (stage.next - stage.req)) * 100, 0, 100) + '%'; fillEl.classList.remove('maxed'); }
+
+    const heartsWrap = document.getElementById('hud-hearts');
+    if (heartsWrap.dataset.last !== `${p.hearts}/${p.maxHearts}`) {
+      heartsWrap.dataset.last = `${p.hearts}/${p.maxHearts}`;
+      heartsWrap.innerHTML = '';
+      for (let i = 0; i < p.maxHearts; i++) {
+        const sp = document.createElement('span');
+        sp.className = 'heart-icon' + (i >= p.hearts ? ' empty' : '');
+        sp.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24"><defs><linearGradient id="hg${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a96"/><stop offset="0.5" stop-color="#ff2e5b"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="url(#hg${i})" stroke="#29040e" stroke-width="2"/></svg>`;
+        heartsWrap.appendChild(sp);
+      }
+    }
+
+    // Pure Icon Perk Orbs (NO text!)
+    const perksEl = document.getElementById('hud-perks');
+    const perkKey = `${p.evoTier3}|${p.evoTier4}|${p.shieldCd <= 0 ? 1 : 0}`;
+    if (perksEl.dataset.last !== perkKey) {
+      perksEl.dataset.last = perkKey;
+      const html = [];
+      if (p.evoTier3) {
+        const t3 = EVO_TIER3.find(e => e.id === p.evoTier3);
+        const cls = p.evoTier3 === 'spiny' ? (p.shieldCd <= 0 ? 'ready' : 'cooling') : '';
+        html.push(`<span class="perk-orb ${cls}" title="${t3.name}">${PERK_ICONS_SVG[t3.icon]}</span>`);
+      }
+      if (p.evoTier4) {
+        const t4 = EVO_TIER4.find(e => e.id === p.evoTier4);
+        html.push(`<span class="perk-orb" title="${t4.name}">${PERK_ICONS_SVG[t4.icon]}</span>`);
+      }
+      perksEl.innerHTML = html.join('');
+    }
+
+    const timerEl = document.getElementById('hud-timer');
+    if (G.mode === 'endless') {
+      timerEl.textContent = `${String(Math.floor(G.elapsed / 60)).padStart(2, '0')}:${String(Math.floor(G.elapsed % 60)).padStart(2, '0')}`;
+      timerEl.classList.remove('urgent');
+    } else {
+      const rem = Math.max(0, Math.ceil(G.timeLeft));
+      timerEl.textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+      timerEl.classList.toggle('urgent', rem <= 60);
+    }
+    document.getElementById('hud-score').textContent = G.score.toLocaleString();
+
+    const comboEl = document.getElementById('hud-combo');
+    if (G.combo >= 2 && G.comboTimer > 0) { comboEl.textContent = `×${getComboMultiplier(G.combo)}  (${G.combo})`; comboEl.classList.add('active'); }
+    else comboEl.classList.remove('active');
+
+    const bossHud = document.getElementById('boss-hud');
+    if (G.boss && p.inBossArena) {
+      bossHud.style.display = 'flex';
+      document.querySelectorAll('#boss-plates .armor-plate').forEach((el, idx) => el.classList.toggle('broken', idx >= G.boss.plates));
+      const coreBar = document.getElementById('boss-core-bar');
+      if (G.boss.state === 'core_exposed') { coreBar.style.display = 'block'; document.getElementById('boss-core-fill').style.width = clamp((G.boss.stateTimer / 8.0) * 100, 0, 100) + '%'; }
+      else coreBar.style.display = 'none';
+    } else bossHud.style.display = 'none';
+
+    const maxCd = p.evoTier3 === 'streamline' ? 2.2 : 3.0;
+    document.getElementById('dash-cd-arc').setAttribute('stroke-dashoffset', String(289.02 * (1 - (p.dashCd > 0 ? (1 - p.dashCd / maxCd) : 1))));
+    document.getElementById('dash-btn').classList.toggle('cooling', p.dashCd > 0);
+
+    if (G.calloutTimer > 0) { G.calloutTimer -= dt; if (G.calloutTimer <= 0) document.getElementById('cinematic-callout').classList.remove('show'); }
+    if (!G.hasMoved && G.idleHintTimer >= 2.2 && gestureCueTimer <= 0) showGestureCue('拖动游动', 1.4);
+    if (gestureCueTimer > 0) { gestureCueTimer -= dt; if (gestureCueTimer <= 0) document.getElementById('gesture-cue').style.display = 'none'; }
+  }
+
+  function openEvoModal(tier) {
+    appState = 'evo'; G.pendingEvoTier = tier; G.selectedEvoChoice = null;
+    const list = tier === 3 ? EVO_TIER3 : EVO_TIER4;
+    document.getElementById('evo-modal-title').textContent = tier === 3 ? '选择进化形态' : '选择捕食专精';
+    document.getElementById('evo-tier-badge').textContent = `Lv.${tier}`;
+    const container = document.getElementById('evo-options'); container.innerHTML = '';
+    const confirmBtn = document.getElementById('btn-confirm-evo'); confirmBtn.disabled = true; confirmBtn.style.opacity = '0.45';
+
+    list.forEach(opt => {
+      const card = document.createElement('div');
+      card.className = 'evo-card';
+      card.innerHTML = `<div class="evo-stage-box"><canvas width="280" height="180" style="width:140px;height:90px;"></canvas></div><div class="evo-name">${opt.name}</div><div class="evo-stat-chip">${PERK_ICONS_SVG[opt.icon]}<span>${opt.stat}</span></div>`;
+      const pCtx = card.querySelector('canvas').getContext('2d');
+      pCtx.save(); pCtx.translate(140, 92);
+      drawPlayerFish(pCtx, { pxLen: 122, angle: 0, swimPhase: 0.4, mouthOpen: 0, evoTier3: tier === 3 ? opt.id : G.player.evoTier3, skinId: SAVE.equippedSkin, shieldReady: opt.id === 'spiny', stageId: tier });
+      pCtx.restore();
+      card.addEventListener('click', () => {
+        container.querySelectorAll('.evo-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected'); G.selectedEvoChoice = opt.id; confirmBtn.disabled = false; confirmBtn.style.opacity = '1';
+      });
+      container.appendChild(card);
+    });
+    document.getElementById('evo-modal').classList.add('open');
+  }
+
+  document.getElementById('btn-confirm-evo').addEventListener('click', () => {
+    if (!G || !G.selectedEvoChoice) return;
+    if (G.pendingEvoTier === 3) { G.player.evoTier3 = G.selectedEvoChoice; if (G.selectedEvoChoice === 'spiny') G.player.shieldCd = 0; }
+    else if (G.pendingEvoTier === 4) G.player.evoTier4 = G.selectedEvoChoice;
+    document.getElementById('evo-modal').classList.remove('open');
+    renderAvatarCanvas(); SFX.playEvolve(); appState = 'playing';
+  });
+
+  function renderMinimap() {
+    if (!G) return;
+    const mc = document.getElementById('minimap-canvas'), mctx = mc.getContext('2d'), mw = mc.width, mh = mc.height;
+    mctx.clearRect(0, 0, mw, mh);
+    [{ x: 0, c: '#0277bd', label: '浅滩' }, { x: mw / 3, c: '#00695c', label: '森林' }, { x: (2 * mw) / 3, c: '#283593', label: '遗迹' }].forEach(b => {
+      mctx.fillStyle = b.c; mctx.fillRect(b.x, 0, mw / 3, mh);
+      mctx.strokeStyle = 'rgba(255,255,255,0.22)'; mctx.strokeRect(b.x, 0, mw / 3, mh);
+      mctx.fillStyle = 'rgba(255,255,255,0.75)'; mctx.font = '800 12px sans-serif'; mctx.fillText(b.label, b.x + 10, 18);
+    });
+    const sx = (x) => (wrapX(x) / WORLD_W) * mw, sy = (y) => (y / WORLD_H) * mh, px = sx(G.player.x), py = sy(G.player.y);
+
+    // Boss Gate purple diamond
+    { const gx = sx(G.world.bossGate.x), gy = sy(G.world.bossGate.y); mctx.fillStyle = '#c084fc'; mctx.strokeStyle = '#1e1b4b'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(gx, gy - 8); mctx.lineTo(gx + 7, gy); mctx.lineTo(gx, gy + 8); mctx.lineTo(gx - 7, gy); mctx.closePath(); mctx.fill(); mctx.stroke(); }
+
+    for (const lm of G.world.landmarks) {
+      const lx = sx(lm.x), ly = sy(lm.y), isGate = lm.name === '霸主石门';
+      if (!isGate) { mctx.fillStyle = lm.discovered ? '#ffe866' : 'rgba(255,255,255,0.32)'; mctx.beginPath(); mctx.arc(lx, ly, 4.5, 0, Math.PI * 2); mctx.fill(); }
+      if (lm.discovered) {
+        mctx.font = '800 11px sans-serif';
+        const labelY = Math.hypot(lx - px, ly - py) < 34 ? (ly + 18) : (ly < 36 ? ly + 16 : ly - 8);
+        const tw = mctx.measureText(lm.name).width;
+        mctx.fillStyle = 'rgba(5, 18, 42, 0.78)'; mctx.beginPath(); mctx.roundRect(lx - tw * 0.5 - 4, labelY - 10, tw + 8, 14, 4); mctx.fill();
+        mctx.fillStyle = isGate ? '#e9d5ff' : '#ffe866'; mctx.textAlign = 'center'; mctx.fillText(lm.name, lx, labelY); mctx.textAlign = 'left';
+      }
+    }
+    for (const c of G.world.clams) { mctx.fillStyle = c.cooldown <= 0 ? '#f472b6' : '#64748b'; mctx.beginPath(); mctx.arc(sx(c.x), sy(c.y), 4.5, 0, Math.PI * 2); mctx.fill(); }
+    if (G.nemesis) { mctx.fillStyle = '#4ade80'; mctx.beginPath(); mctx.arc(sx(G.nemesis.x), sy(G.nemesis.y), 6, 0, Math.PI * 2); mctx.fill(); }
+    if (G.boss) { mctx.fillStyle = '#ff9d2e'; mctx.beginPath(); mctx.arc(sx(G.boss.x), sy(G.boss.y), 7.5, 0, Math.PI * 2); mctx.fill(); mctx.strokeStyle = '#fff'; mctx.lineWidth = 2; mctx.stroke(); }
+
+    mctx.fillStyle = '#38f8ff'; mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 2.5;
+    mctx.beginPath(); mctx.arc(px, py, 7, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+
+    document.getElementById('pause-zone-heading').textContent = getZoneAt(G.player.x).name;
+    document.getElementById('pause-coord-badge').textContent = `${(wrapX(G.player.x) / W).toFixed(1)}W / 18W`;
+  }
+
+  function syncSettingsUI() {
+    document.getElementById('opt-sound').classList.toggle('dim', !SAVE.settings.sound);
+    document.getElementById('opt-hand').classList.toggle('dim', !SAVE.settings.leftHand);
+    document.getElementById('lbl-hand').textContent = SAVE.settings.leftHand ? '左手' : '右手';
+    document.getElementById('opt-shake').classList.toggle('dim', !SAVE.settings.shake);
+    document.getElementById('opt-flash').classList.toggle('dim', !SAVE.settings.reduceFlash);
+    document.getElementById('dash-btn-wrap').classList.toggle('left-hand', SAVE.settings.leftHand);
+    SFX.enabled = SAVE.settings.sound;
+  }
+
+  function pauseGame() {
+    if (appState !== 'playing') return;
+    appState = 'paused'; joy.active = false;
+    renderMinimap(); syncSettingsUI();
+    document.getElementById('pause-modal').classList.add('open');
+  }
+  function resumeGame(withCountdown = false) {
+    document.getElementById('pause-modal').classList.remove('open');
+    if (!withCountdown) { appState = 'playing'; return; }
+    appState = 'resuming';
+    const cdEl = document.getElementById('resume-countdown');
+    let count = 3; cdEl.textContent = '3'; cdEl.style.display = 'flex';
+    const tick = () => {
+      if (appState !== 'resuming') { cdEl.style.display = 'none'; return; }
+      count--;
+      if (count <= 0) { cdEl.style.display = 'none'; appState = 'playing'; }
+      else { cdEl.textContent = String(count); setTimeout(tick, 750); }
+    };
+    setTimeout(tick, 750);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && appState === 'playing') { pauseGame(); G._pausedByBg = true; } });
+
+  function finishRun({ victory, reason, voluntaryQuit = false }) {
+    appState = 'ended'; joy.active = false;
+    const p = G.player, stage = STAGES[p.stageIdx];
+    const reachedMax = stage.id >= 5, bossSwallowed = reason === 'boss_swallowed', didRevenge = G.nemesisEatenAt !== null;
+    const stars = bossSwallowed ? 3 : (victory && reachedMax && didRevenge) ? 2 : (victory && reachedMax) ? 1 : 0;
+    const totalScore = G.eatScore + G.revengeBonus + (victory ? p.hearts * 100 : 0) + (bossSwallowed ? 1500 + Math.floor(Math.max(0, G.timeLeft)) * 5 : 0);
+
+    let shellsEarned = 0;
+    if (!voluntaryQuit) {
+      shellsEarned += Math.max(0, G.highestStageRewarded - 1) * 5 + (victory ? 15 : 0) + (bossSwallowed ? 10 : 0);
+      SAVE.shells += shellsEarned;
+    }
+    SAVE.lastRecord = { score: totalScore, stars, stageName: stage.name, elapsed: Math.round(G.elapsed) };
+    if (totalScore > SAVE.bestScore) SAVE.bestScore = totalScore;
+    if (stars > SAVE.bestStars) SAVE.bestStars = stars;
+    persistSave();
+
+    document.getElementById('result-title').textContent = bossSwallowed ? '完美通关' : victory ? '通关成功' : reason === 'timeout' ? '时间耗尽' : '挑战结束';
+
+    document.getElementById('result-stars').innerHTML = [1, 2, 3].map(n => `
+      <svg class="star-svg ${n <= stars ? '' : 'off'}" viewBox="0 0 36 36">
+        <defs><linearGradient id="st${n}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff6ad"/><stop offset="0.55" stop-color="#ffb818"/><stop offset="1" stop-color="#d97706"/></linearGradient></defs>
+        <path d="M18 3l4.6 9.3 10.3 1.5-7.4 7.3 1.7 10.2L18 26.5l-9.2 4.8 1.7-10.2-7.4-7.3 10.3-1.5z" fill="url(#st${n})" stroke="#2b1200" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    `).join('');
+
+    const rc = document.getElementById('result-fish-canvas'), rctx = rc.getContext('2d');
+    rctx.clearRect(0, 0, rc.width, rc.height); rctx.save(); rctx.translate(176, 114);
+    drawPlayerFish(rctx, { pxLen: 162, angle: 0, swimPhase: 0.4, mouthOpen: 0, evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: p.evoTier3 === 'spiny', stageId: stage.id });
+    rctx.restore();
+
+    document.getElementById('result-stats').innerHTML = [
+      [totalScore.toLocaleString(), '得分'],
+      [`${Math.floor(G.elapsed / 60)}:${String(Math.floor(G.elapsed % 60)).padStart(2, '0')}`, '用时'],
+      [`×${G.maxCombo}`, '最高连吃'],
+      [`+${shellsEarned}`, '贝壳']
+    ].map(([v, l]) => `<div class="metric-tile"><div class="metric-num">${v}</div><div class="metric-lbl">${l}</div></div>`).join('');
+
+    const revBox = document.getElementById('result-revenge-box');
+    if (didRevenge) {
+      const waitSec = G.nemesisMetAt !== null ? Math.max(1, Math.round(G.nemesisEatenAt - G.nemesisMetAt)) : 0;
+      revBox.style.display = 'block'; revBox.textContent = `复仇达成 · ${waitSec}s 反杀 ${G.nemesisName} (+300)`;
+    } else revBox.style.display = 'none';
+
+    const tipBox = document.getElementById('result-tip-box');
+    if (!victory && reason === 'dead' && G.lastDamageTip) { tipBox.style.display = 'block'; tipBox.textContent = G.lastDamageTip; }
+    else tipBox.style.display = 'none';
+
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('result-modal').classList.add('open');
+  }
+
+  function updateTitleMetaUI() {
+    document.getElementById('wallet-shells').textContent = SAVE.shells;
+    drawCoinIcons();
+    const bm = document.getElementById('best-mini');
+    if (SAVE.bestScore > 0) { bm.style.display = 'inline-flex'; document.getElementById('best-score-mini').textContent = SAVE.bestScore.toLocaleString(); }
+    else bm.style.display = 'none';
+  }
+
+  // Visual Sprite Gallery Codex!
+  function openCodexModal() {
+    const grid = document.getElementById('codex-grid'); grid.innerHTML = '';
+    const detailBar = document.getElementById('codex-detail-bar');
+    let totalChecks = 0, doneChecks = 0;
+
+    Object.values(SPECIES).forEach(sp => {
+      const rec = SAVE.codex[sp.id] || { seen: false, eaten: false, special: false };
+      totalChecks += sp.edible ? 3 : 2;
+      if (rec.seen) doneChecks++; if (sp.edible && rec.eaten) doneChecks++; if (rec.special) doneChecks++;
+
+      const tile = document.createElement('div');
+      tile.className = 'specimen-tile' + (rec.special ? ' mastered' : '');
+      tile.innerHTML = `<canvas class="specimen-canvas" width="176" height="116"></canvas><div class="specimen-pips"><span class="pip ${rec.seen ? 'seen' : ''}"></span>${sp.edible ? `<span class="pip ${rec.eaten ? 'eaten' : ''}"></span>` : ''}<span class="pip ${rec.special ? 'star' : ''}"></span></div>`;
+
+      const sc = tile.querySelector('canvas'), sctx = sc.getContext('2d');
+      const vis = getSpeciesSpecimenVisual(sp.id);
+      sctx.save();
+      if (!rec.seen) sctx.filter = 'brightness(0) opacity(0.55)';
+      else if (vis && vis.filter) sctx.filter = vis.filter;
+      if (vis) {
+        const aspect = vis.box[2] / vis.box[3];
+        let dw = 136, dh = dw / aspect;
+        if (dh > 92) { dh = 92; dw = dh * aspect; }
+        drawSprite(sctx, vis.img, vis.box, 88, 58, dw, dh);
+      } else {
+        // Octopus icon
+        sctx.fillStyle = '#c026d3'; sctx.beginPath(); sctx.arc(88, 52, 26, 0, Math.PI * 2); sctx.fill();
+      }
+      sctx.restore();
+
+      tile.addEventListener('click', () => {
+        grid.querySelectorAll('.specimen-tile').forEach(t => t.classList.remove('active'));
+        tile.classList.add('active');
+        detailBar.innerHTML = `<span style="color:#ffe866;font-weight:900;">${rec.seen ? sp.name : '未知生物'} · 体长 ${sp.len}</span><span style="color:#bae6fd;">${rec.special ? '已完成全部发现' : sp.clue}</span>`;
+      });
+      grid.appendChild(tile);
+    });
+    document.getElementById('codex-progress').textContent = `${doneChecks} / ${totalChecks}`;
+    document.getElementById('codex-modal').classList.add('open');
+  }
+
+  // Visual Swatch & Skin Shop!
+  function openShopModal() {
+    document.getElementById('shop-shells').textContent = SAVE.shells;
+    drawCoinIcons();
+    const grid = document.getElementById('shop-grid'); grid.innerHTML = '';
+    COSMETICS.forEach(item => {
+      const owned = SAVE.owned.includes(item.id), equipped = SAVE.equippedTrail === item.id || SAVE.equippedSkin === item.id;
+      const tile = document.createElement('div');
+      tile.className = 'shop-tile' + (equipped ? ' equipped' : '');
+      tile.innerHTML = `<canvas class="shop-preview-canvas" width="248" height="148"></canvas><div style="font-weight:900;font-size:15px;color:#fff;">${item.name}</div><div class="shop-price-pill ${owned ? 'owned' : ''}">${equipped ? '✓ 已装备' : owned ? '装备' : item.price}</div>`;
+
+      const pc = tile.querySelector('canvas'), pctx = pc.getContext('2d');
+      if (item.type === 'skin') {
+        pctx.save(); pctx.translate(124, 76);
+        drawPlayerFish(pctx, { pxLen: 120, angle: 0, swimPhase: 0.3, mouthOpen: 0, evoTier3: null, skinId: item.id, stageId: 3 });
+        pctx.restore();
+      } else {
+        for (let b = 0; b < 7; b++) {
+          pctx.fillStyle = item.colors[b % 2];
+          pctx.beginPath(); pctx.arc(46 + b * 26, 76 + Math.sin(b * 1.1) * 18, 9 + (b % 3) * 4, 0, Math.PI * 2); pctx.fill();
+          pctx.strokeStyle = 'rgba(255,255,255,0.75)'; pctx.lineWidth = 2; pctx.stroke();
+        }
+      }
+
+      tile.addEventListener('click', () => {
+        if (equipped) return;
+        if (!owned) {
+          if (SAVE.shells < item.price) return;
+          SAVE.shells -= item.price; SAVE.owned.push(item.id);
+        }
+        if (item.type === 'trail') SAVE.equippedTrail = item.id; else SAVE.equippedSkin = item.id;
+        persistSave(); updateTitleMetaUI(); openShopModal();
+      });
+      grid.appendChild(tile);
+    });
+    document.getElementById('shop-modal').classList.add('open');
+  }
+
+  function startNewRun() {
+    SFX.ensure(); G = createGameState(gameMode); appState = 'playing';
+    ['title-screen', 'result-modal', 'pause-modal', 'evo-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
+    document.getElementById('hud').style.display = 'block';
+    syncSettingsUI(); renderAvatarCanvas(); renderBossAvatarCanvas();
+    showCallout('珊瑚浅滩', false, 2.0);
+  }
+  function returnToTitle() {
+    appState = 'title';
+    document.getElementById('hud').style.display = 'none';
+    ['pause-modal', 'result-modal', 'evo-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
+    document.getElementById('title-screen').classList.add('open');
+    G = createGameState('standard'); updateTitleMetaUI();
+  }
+
+  document.querySelectorAll('#mode-tabs .mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => { document.querySelectorAll('#mode-tabs .mode-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); gameMode = btn.dataset.mode; });
+  });
+  document.getElementById('btn-start-game').addEventListener('click', startNewRun);
+  document.getElementById('btn-open-codex').addEventListener('click', openCodexModal);
+  document.getElementById('btn-close-codex').addEventListener('click', () => document.getElementById('codex-modal').classList.remove('open'));
+  document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
+  document.getElementById('btn-close-shop').addEventListener('click', () => document.getElementById('shop-modal').classList.remove('open'));
+  document.getElementById('btn-pause').addEventListener('click', pauseGame);
+  document.getElementById('btn-resume').addEventListener('click', () => { const byBg = G && G._pausedByBg; if (G) G._pausedByBg = false; resumeGame(!!byBg); });
+  document.getElementById('btn-restart-from-pause').addEventListener('click', startNewRun);
+  document.getElementById('btn-quit-run').addEventListener('click', () => {
+    if (G && G.mode === 'endless' && G.elapsed > 10) { document.getElementById('pause-modal').classList.remove('open'); finishRun({ victory: false, reason: 'endless_exit', voluntaryQuit: false }); }
+    else returnToTitle();
+  });
+  document.getElementById('btn-result-retry').addEventListener('click', startNewRun);
+  document.getElementById('btn-result-home').addEventListener('click', returnToTitle);
+  document.getElementById('opt-sound').addEventListener('click', () => { SAVE.settings.sound = !SAVE.settings.sound; persistSave(); syncSettingsUI(); });
+  document.getElementById('opt-hand').addEventListener('click', () => { SAVE.settings.leftHand = !SAVE.settings.leftHand; persistSave(); syncSettingsUI(); });
+  document.getElementById('opt-shake').addEventListener('click', () => { SAVE.settings.shake = !SAVE.settings.shake; persistSave(); syncSettingsUI(); });
+  document.getElementById('opt-flash').addEventListener('click', () => { SAVE.settings.reduceFlash = !SAVE.settings.reduceFlash; persistSave(); syncSettingsUI(); });
+  document.getElementById('dash-btn').addEventListener('pointerdown', (e) => { e.stopPropagation(); triggerDash(); });
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (appState === 'playing') {
+      if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); triggerDash(); }
+      else if (e.code === 'KeyP' || e.code === 'Escape') { e.preventDefault(); pauseGame(); }
+    } else if (appState === 'paused' && (e.code === 'KeyP' || e.code === 'Escape')) { e.preventDefault(); resumeGame(false); }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (appState !== 'playing') return;
+    if (e.button === 2) { triggerDash(); return; }
+    if (joy.active) return;
+    joy.active = true; joy.pointerId = e.pointerId; joy.originX = e.clientX; joy.originY = e.clientY; joy.vecX = 0; joy.vecY = 0;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!joy.active || e.pointerId !== joy.pointerId) return;
+    const dx = e.clientX - joy.originX, dy = e.clientY - joy.originY, dist = Math.hypot(dx, dy), clamped = Math.min(dist, joy.maxR);
+    joy.vecX = dist > 0.01 ? (dx / dist) * (clamped / joy.maxR) : 0; joy.vecY = dist > 0.01 ? (dy / dist) * (clamped / joy.maxR) : 0;
+  });
+  function releaseJoy(e) { if (joy.active && e.pointerId === joy.pointerId) { joy.active = false; joy.vecX = 0; joy.vecY = 0; } }
+  canvas.addEventListener('pointerup', releaseJoy);
+  canvas.addEventListener('pointercancel', releaseJoy);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  G = createGameState('standard');
+  updateTitleMetaUI();
+  syncSettingsUI();
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts; const timeSec = ts / 1000;
+    if (appState === 'title' && G) {
+      const p = G.player; p.angle = Math.sin(timeSec * 0.7) * 0.16; p.x = wrapX(p.x + 68 * rawDt); p.y = WORLD_H - 295 + Math.sin(timeSec * 0.9) * 32; p.swimPhase += rawDt * 7;
+      updateCamera(G, rawDt);
+      for (const f of G.fishes) { f.anim += rawDt; if (f.species !== 'eel' && f.species !== 'octopus' && f.species !== 'jellyfish') f.x = wrapX(f.x + Math.cos(f.angle) * 55 * rawDt); }
+      renderWorld(G, timeSec);
+    } else if (G) {
+      if (appState === 'playing') {
+        if (G.deathFreezeTimer > 0) { G.deathFreezeTimer -= rawDt; if (G.deathFreezeTimer <= 0 && G.pendingEndResult) { const res = G.pendingEndResult; G.pendingEndResult = null; finishRun(res); } }
+        else if (G.hitstop > 0) { G.hitstop -= rawDt; }
+        else {
+          const dt = G.slowMo > 0 ? rawDt * 0.35 : rawDt; if (G.slowMo > 0) G.slowMo = Math.max(0, G.slowMo - rawDt);
+          G.elapsed += dt;
+          if (G.mode !== 'endless') {
+            G.timeLeft -= dt;
+            if (G.timeLeft <= 60 && !G._warn60) { G._warn60 = true; showCallout('最后 60 秒', true, 2.5); }
+            if (G.timeLeft <= 0) { G.timeLeft = 0; const cleared = G.player.stageIdx >= 4 && G.player.hearts > 0; finishRun({ victory: cleared, reason: cleared ? 'time_clear' : 'timeout' }); }
+          }
+          if (appState === 'playing') {
+            if (G.comboTimer > 0) { G.comboTimer -= dt; if (G.comboTimer <= 0) G.combo = 0; }
+            updatePlayer(G, dt); updateFishesAndCollisions(G, dt); updateBoss(G, dt);
+            updateTimedEvents(G, dt); updateFoodDirector(G, dt); updateEffects(G, dt); updateCamera(G, dt); updateHUD(rawDt);
+          }
+        }
+      }
+      renderWorld(G, timeSec);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

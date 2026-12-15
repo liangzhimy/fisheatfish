@@ -1,0 +1,3 @@
+# Intermediate chroma-key verification PNGs (game uses WebP assets)
+assets/*.png
+.DS_Store
