@@ -1,3 +1,5 @@
 # Intermediate chroma-key verification PNGs (game uses WebP assets)
 assets/*.png
+!assets/icon-*.png
+!assets/apple-touch-icon.png
 .DS_Store
