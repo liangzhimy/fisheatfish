@@ -1,26 +1,45 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#02549a" />
+<meta name="description" content="Big Fish: Reef to Abyss — 2D underwater survival evolution arcade game built for mobile and desktop." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d47a1' stroke='%23ffd54f' stroke-width='5'/%3E%3Cpath d='M16 32c6-12 22-14 34-1-12 13-28 11-34-1z' fill='%23ff8f00' stroke='%230b1526' stroke-width='3'/%3E%3Cpath d='M16 32l-8-9v18l8-9z' fill='%23f4511e' stroke='%230b1526' stroke-width='2.5'/%3E%3Ccircle cx='40' cy='29' r='3.5' fill='%23fff'/%3E%3Ccircle cx='41' cy='29' r='1.8' fill='%230b1526'/%3E%3C/svg%3E" />
-<title>大鱼吃小鱼</title>
+<title>Big Fish: Reef to Abyss</title>
 <style>
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
   html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden;
     background: #02549a;
-    font-family: "PingFang SC", "SF Pro Display", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    font-family: "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
     color: #ffffff;
     touch-action: none;
+    overscroll-behavior: none;
   }
-  #game-root { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #02549a; }
-  canvas#game-canvas { display: block; width: 100%; height: 100%; }
+  #game-root {
+    position: relative; width: 100vw; height: 100vh; height: 100dvh;
+    overflow: hidden; background: #02549a; touch-action: none;
+  }
+  canvas#game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-  /* ==================== AAA STUDIO MATERIAL SYSTEM ==================== */
-  /* Frosted Oceanic Glass Panel (modals, docks) */
+  /* ==================== OCEANIC GLASS & JEWEL MATERIAL SYSTEM ==================== */
   .glass-panel {
-    background: linear-gradient(165deg, rgba(10, 42, 88, 0.86) 0%, rgba(5, 21, 50, 0.92) 100%);
+    background: linear-gradient(165deg, rgba(10, 42, 88, 0.9) 0%, rgba(5, 21, 50, 0.95) 100%);
     backdrop-filter: blur(20px) saturate(1.35);
     -webkit-backdrop-filter: blur(20px) saturate(1.35);
     border: 1.5px solid rgba(255, 222, 118, 0.45);
@@ -28,10 +47,9 @@
     border-radius: 26px;
   }
 
-  /* Sculpted Circular Jewel-Glass Icon Button */
   .orb-btn {
     position: relative;
-    width: 54px; height: 54px; border-radius: 50%; border: none; padding: 0;
+    width: 52px; height: 52px; border-radius: 50%; border: none; padding: 0;
     background: radial-gradient(circle at 32% 24%, rgba(118, 224, 255, 0.55) 0%, rgba(14, 102, 204, 0.88) 52%, rgba(6, 40, 96, 0.96) 100%);
     box-shadow:
       0 6px 18px rgba(0, 12, 34, 0.5),
@@ -41,16 +59,16 @@
       inset 0 -4px 8px rgba(4, 20, 52, 0.65);
     color: #fff;
     display: inline-flex; align-items: center; justify-content: center;
-    cursor: pointer;
+    cursor: pointer; flex-shrink: 0;
     transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.15s;
   }
   .orb-btn::after {
-    content: ""; position: absolute; top: 5px; left: 12px; right: 12px; height: 14px;
+    content: ""; position: absolute; top: 5px; left: 11px; right: 11px; height: 13px;
     border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,0.48), rgba(255,255,255,0));
     pointer-events: none;
   }
   .orb-btn:hover { transform: translateY(-2px) scale(1.06); filter: brightness(1.1); }
-  .orb-btn:active { transform: translateY(1px) scale(0.95); }
+  .orb-btn:active { transform: translateY(1px) scale(0.94); }
   .orb-btn.gold {
     background: radial-gradient(circle at 32% 22%, #fff6ad 0%, #ffc226 48%, #d97706 100%);
     box-shadow:
@@ -70,22 +88,30 @@
     background: radial-gradient(circle at 32% 24%, #ff8585 0%, #dc2626 55%, #7f1d1d 100%);
     box-shadow: 0 6px 16px rgba(127, 29, 29, 0.5), 0 0 0 2px rgba(254, 202, 202, 0.7), 0 0 0 4px rgba(38, 6, 6, 0.75), inset 0 2px 3px rgba(255,255,255,0.5);
   }
-  .orb-btn.lg { width: 70px; height: 70px; }
+  .orb-btn.lg { width: 68px; height: 68px; }
+  .orb-btn.sm { width: 44px; height: 44px; }
+  .notif-dot {
+    position: absolute; top: -2px; right: -2px; width: 14px; height: 14px; border-radius: 50%;
+    background: #22c55e; border: 2px solid #061834; box-shadow: 0 0 8px #4ade80;
+    display: none;
+  }
+  .notif-dot.show { display: block; animation: pulseDot 1.6s infinite; }
+  @keyframes pulseDot { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
 
-  /* Hero Jewel Play Button (Title Screen centerpiece) */
+  /* Primary Jewel Action Button */
   .play-jewel-btn {
     position: relative; overflow: hidden; border: none; cursor: pointer;
-    height: 74px; padding: 0 46px 0 36px; border-radius: 999px;
+    height: 68px; padding: 0 42px 0 34px; border-radius: 999px;
     background: linear-gradient(180deg, #fff282 0%, #ffb715 48%, #e67700 100%);
     box-shadow:
-      0 9px 0 #7a3400,
-      0 18px 36px rgba(0, 14, 38, 0.62),
+      0 8px 0 #7a3400,
+      0 16px 34px rgba(0, 14, 38, 0.62),
       0 0 0 3px #fff4b8,
       0 0 0 6px rgba(18, 10, 2, 0.82),
       inset 0 3px 3px rgba(255, 255, 255, 0.88),
       inset 0 -4px 8px rgba(154, 52, 18, 0.45);
-    display: inline-flex; align-items: center; gap: 14px;
-    color: #2b1200; font-size: 26px; font-weight: 900; letter-spacing: 0.12em;
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    color: #2b1200; font-size: 23px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
     text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
     transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s, box-shadow 0.12s;
   }
@@ -98,49 +124,64 @@
   @keyframes sheenSweep { 0%, 62% { left: -120%; } 100% { left: 160%; } }
   .play-jewel-btn:hover { transform: translateY(-3px) scale(1.04); filter: brightness(1.06); }
   .play-jewel-btn:active {
-    transform: translateY(4px) scale(0.98);
+    transform: translateY(4px) scale(0.97);
     box-shadow: 0 3px 0 #7a3400, 0 8px 18px rgba(0, 14, 38, 0.5), 0 0 0 3px #fff4b8, 0 0 0 6px rgba(18, 10, 2, 0.82);
   }
+  .play-jewel-btn.compact {
+    height: 54px; padding: 0 30px; font-size: 17px; letter-spacing: 0.06em;
+    box-shadow: 0 6px 0 #7a3400, 0 12px 24px rgba(0, 14, 38, 0.55), 0 0 0 2.5px #fff4b8, 0 0 0 5px rgba(18, 10, 2, 0.82), inset 0 2px 3px rgba(255, 255, 255, 0.85);
+  }
+  .play-jewel-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.45); transform: none; }
 
-  /* ==================== IN-GAME HUD (ULTRA-CLEAN) ==================== */
+  /* ==================== IN-GAME HUD (ZERO-OVERLAP RESPONSIVE BAR) ==================== */
   #hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; display: none; }
 
-  /* Top-Left: Sculpted Medallion + Sleek Liquid Growth Bar + Floating Gem Hearts */
+  .hud-top-bar {
+    position: absolute;
+    top: calc(10px + var(--safe-top));
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 8px;
+    pointer-events: none;
+  }
+
   .hud-top-left {
-    position: absolute; top: 14px; left: 16px;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
-    pointer-events: auto;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    pointer-events: auto; min-width: 0;
   }
   .hero-capsule-row { display: flex; align-items: center; }
   .avatar-medallion {
-    width: 68px; height: 68px; border-radius: 50%; z-index: 2; flex-shrink: 0;
+    width: 60px; height: 60px; border-radius: 50%; z-index: 2; flex-shrink: 0;
     background: radial-gradient(circle at 35% 26%, #6be9ff 0%, #0d74d1 58%, #072756 100%);
     box-shadow:
       0 6px 16px rgba(0, 10, 30, 0.55),
       0 0 0 3px #ffd859,
-      0 0 0 5.5px rgba(8, 18, 38, 0.88),
+      0 0 0 5px rgba(8, 18, 38, 0.88),
       inset 0 3px 6px rgba(255,255,255,0.58);
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
-  #avatar-canvas { width: 64px; height: 64px; }
+  #avatar-canvas { width: 56px; height: 56px; }
   .growth-capsule {
-    margin-left: -18px; padding: 6px 14px 6px 24px;
-    width: 214px;
+    margin-left: -16px; padding: 5px 12px 5px 22px;
+    width: 196px;
     background: linear-gradient(180deg, rgba(16, 62, 132, 0.92) 0%, rgba(7, 28, 66, 0.96) 100%);
     border-radius: 0 999px 999px 0;
     box-shadow:
       0 5px 14px rgba(0, 10, 30, 0.5),
       0 0 0 2.5px #ffd859,
-      0 0 0 5px rgba(8, 18, 38, 0.85),
+      0 0 0 4.5px rgba(8, 18, 38, 0.85),
       inset 0 2px 0 rgba(190, 238, 255, 0.4);
-    display: flex; align-items: center; gap: 9px;
+    display: flex; align-items: center; gap: 8px;
   }
   .lv-badge {
-    font-size: 16px; font-weight: 900; color: #ffe866; white-space: nowrap;
+    font-size: 14px; font-weight: 900; color: #ffe866; white-space: nowrap;
     text-shadow: 0 2px 0 #07142b; letter-spacing: 0.02em;
   }
   .growth-bar-outer {
-    position: relative; flex: 1; height: 16px;
+    position: relative; flex: 1; height: 14px;
     background: rgba(4, 14, 34, 0.85); border-radius: 999px;
     box-shadow: inset 0 2px 5px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.22);
     overflow: hidden;
@@ -155,13 +196,13 @@
     background: linear-gradient(180deg, #fff59d 0%, #ffb700 55%, #e65100 100%);
     box-shadow: inset 0 2.5px 2px rgba(255,255,255,0.8), 0 0 12px rgba(255, 200, 40, 0.75);
   }
-  .sub-status-row { display: flex; align-items: center; gap: 10px; margin-left: 16px; }
-  .hearts-row { display: inline-flex; align-items: center; gap: 5px; filter: drop-shadow(0 3px 3px rgba(0,10,28,0.65)); }
-  .heart-icon { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s; }
+  .sub-status-row { display: flex; align-items: center; gap: 8px; margin-left: 12px; flex-wrap: wrap; }
+  .hearts-row { display: inline-flex; align-items: center; gap: 4px; filter: drop-shadow(0 3px 3px rgba(0,10,28,0.65)); }
+  .heart-icon { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s; }
   .heart-icon.empty { opacity: 0.22; transform: scale(0.82); filter: grayscale(1); }
-  .perk-icons { display: inline-flex; align-items: center; gap: 6px; }
+  .perk-icons { display: inline-flex; align-items: center; gap: 5px; }
   .perk-orb {
-    width: 26px; height: 26px; border-radius: 50%;
+    width: 24px; height: 24px; border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, #38bdf8, #073978);
     box-shadow: 0 2px 6px rgba(0,0,0,0.45), 0 0 0 1.5px #ffd859;
     display: inline-flex; align-items: center; justify-content: center;
@@ -169,171 +210,228 @@
   }
   .perk-orb.ready { background: radial-gradient(circle at 35% 30%, #fff08a, #d97706); }
   .perk-orb.cooling { opacity: 0.5; filter: saturate(0.2); }
+  .perk-orb.buff { background: radial-gradient(circle at 35% 30%, #67e8f9, #0284c7); animation: pulseDot 1s infinite; }
 
-  /* Top-Center: Minimal Sleek Time + Score Crest (NO text clutter!) */
+  /* Top-Center: Timer + Score + Objective + Frenzy/Combo + Boss Bar */
   .hud-top-center {
-    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
   }
   .crest-strip {
-    display: inline-flex; align-items: center; gap: 14px;
-    padding: 7px 20px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 12px;
+    padding: 6px 16px; border-radius: 999px;
     background: linear-gradient(180deg, rgba(12, 46, 102, 0.88) 0%, rgba(6, 22, 54, 0.94) 100%);
     backdrop-filter: blur(10px);
     box-shadow:
       0 6px 18px rgba(0, 10, 30, 0.45),
       0 0 0 2px rgba(255, 216, 89, 0.8),
-      0 0 0 4.5px rgba(7, 18, 38, 0.78),
+      0 0 0 4px rgba(7, 18, 38, 0.78),
       inset 0 1.5px 0 rgba(255,255,255,0.38);
+    white-space: nowrap;
   }
-  .crest-metric { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #07142b; }
-  .timer-val { font-size: 18px; color: #ffffff; }
+  .crest-metric { display: inline-flex; align-items: center; gap: 5px; font-weight: 900; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #07142b; }
+  .timer-val { font-size: 16px; color: #ffffff; }
   .timer-val.urgent { color: #ff6262; animation: pulseUrgent 0.75s infinite; }
   @keyframes pulseUrgent { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-  .score-val { font-size: 17px; color: #ffe866; }
-  .crest-sep { width: 1.5px; height: 16px; background: rgba(255, 216, 89, 0.32); border-radius: 2px; }
+  .score-val { font-size: 16px; color: #ffe866; }
+  .crest-sep { width: 1.5px; height: 15px; background: rgba(255, 216, 89, 0.32); border-radius: 2px; }
 
-  .combo-float {
-    padding: 3px 14px; border-radius: 999px;
-    background: linear-gradient(180deg, #ffe85e, #f97316);
-    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.55), 0 0 0 2px #fff6c2, 0 0 0 4px rgba(28, 10, 0, 0.8);
-    color: #260d00; font-size: 15px; font-weight: 900; letter-spacing: 0.04em;
-    opacity: 0; transform: scale(0.75); transition: opacity 0.15s, transform 0.16s cubic-bezier(0.34,1.56,0.64,1);
+  /* Subtle Objective / Bounty Pill */
+  .objective-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 12px; border-radius: 999px;
+    background: rgba(5, 22, 54, 0.76);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    color: #dbeafe; font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+    white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
   }
-  .combo-float.active { opacity: 1; transform: scale(1); }
+  .objective-pill.bounty {
+    background: rgba(120, 53, 15, 0.86);
+    border-color: rgba(255, 224, 90, 0.8);
+    color: #fef08a;
+  }
 
-  /* Boss Bar: Shark Medallion + 3 Gleaming Sculpted Golden Armor Plates */
-  #boss-hud { display: none; align-items: center; }
+  .combo-row { display: flex; align-items: center; gap: 8px; }
+  .combo-float {
+    padding: 3px 12px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe85e, #f97316);
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.55), 0 0 0 2px #fff6c2, 0 0 0 3.5px rgba(28, 10, 0, 0.8);
+    color: #260d00; font-size: 13px; font-weight: 900; letter-spacing: 0.04em;
+    opacity: 0; transform: scale(0.75); transition: opacity 0.15s, transform 0.16s cubic-bezier(0.34,1.56,0.64,1);
+    display: none;
+  }
+  .combo-float.active { display: inline-flex; align-items: center; gap: 5px; opacity: 1; transform: scale(1); }
+  .combo-float.frenzy {
+    background: linear-gradient(90deg, #fef08a, #ff7a18, #ffe85e);
+    box-shadow: 0 0 20px rgba(255, 210, 40, 0.9), 0 0 0 2px #fff, 0 0 0 4px #451a03;
+    animation: pulseUrgent 0.55s infinite;
+  }
+  .frenzy-meter {
+    width: 68px; height: 7px; border-radius: 999px; background: rgba(38, 13, 0, 0.45); overflow: hidden;
+  }
+  .frenzy-meter-fill { height: 100%; width: 100%; background: #ffffff; border-radius: 999px; }
+
+  /* Boss Bar */
+  #boss-hud { display: none; align-items: center; margin-top: 2px; }
   .boss-medallion {
-    width: 58px; height: 58px; border-radius: 50%; z-index: 2; flex-shrink: 0;
+    width: 52px; height: 52px; border-radius: 50%; z-index: 2; flex-shrink: 0;
     background: radial-gradient(circle, #ef4444, #450a0a);
-    box-shadow: 0 0 18px rgba(239, 68, 68, 0.85), 0 0 0 3px #ffd859, 0 0 0 5.5px #180404;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.85), 0 0 0 3px #ffd859, 0 0 0 5px #180404;
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
-  #boss-avatar-canvas { width: 54px; height: 54px; }
+  #boss-avatar-canvas { width: 48px; height: 48px; }
   .boss-plaque-body {
-    margin-left: -14px; padding: 8px 18px 8px 24px;
+    margin-left: -12px; padding: 6px 14px 6px 20px;
     background: linear-gradient(180deg, rgba(66, 12, 36, 0.94), rgba(24, 6, 22, 0.96));
     border-radius: 0 999px 999px 0;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.55), 0 0 0 2.5px #ff9d2e, 0 0 0 5px #160409;
-    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55), 0 0 0 2.5px #ff9d2e, 0 0 0 4.5px #160409;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
   }
-  .armor-plates { display: flex; align-items: center; gap: 9px; }
+  .boss-plaque-label { font-size: 10px; font-weight: 900; letter-spacing: 0.1em; color: #fde68a; text-transform: uppercase; }
+  .armor-plates { display: flex; align-items: center; gap: 8px; }
   .armor-plate {
-    width: 38px; height: 22px;
+    width: 34px; height: 18px;
     background: linear-gradient(180deg, #fff59d 0%, #ffb300 58%, #b45309 100%);
     clip-path: polygon(12% 0%, 88% 0%, 100% 45%, 78% 100%, 22% 100%, 0% 45%);
     filter: drop-shadow(0 2px 5px rgba(255, 196, 36, 0.75));
     transition: transform 0.3s, opacity 0.3s;
   }
   .armor-plate.broken { background: #334155; opacity: 0.22; transform: scale(0.75); filter: none; }
-  .boss-core-bar { display: none; width: 170px; height: 12px; border-radius: 999px; background: #1e1b4b; overflow: hidden; box-shadow: 0 0 0 2px #38f8ff; }
+  .boss-core-bar { display: none; width: 150px; height: 10px; border-radius: 999px; background: #1e1b4b; overflow: hidden; box-shadow: 0 0 0 2px #38f8ff; }
   .boss-core-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #38f8ff, #ffe866); }
 
-  /* Subtle Cinematic Zone / Event Callout (NO clunky box!) */
+  /* Top-Right: Pause Orb */
+  .hud-top-right { display: flex; justify-content: flex-end; pointer-events: auto; }
+
+  /* Cinematic Zone / Event Callout */
   #cinematic-callout {
-    position: absolute; top: 82px; left: 50%; transform: translateX(-50%) translateY(-8px);
-    font-size: 22px; font-weight: 900; letter-spacing: 0.14em; color: #fff6c2;
+    position: absolute; top: calc(108px + var(--safe-top)); left: 50%; transform: translateX(-50%) translateY(-8px);
+    font-size: 20px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: #fff6c2;
     text-shadow: 0 3px 0 rgba(7, 18, 42, 0.92), 0 6px 20px rgba(0, 14, 40, 0.85);
-    opacity: 0; pointer-events: none; transition: opacity 0.35s, transform 0.35s;
-    white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+    white-space: nowrap; text-align: center; max-width: 92vw;
   }
   #cinematic-callout.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #cinematic-callout.warn { color: #ffb86b; }
+  #cinematic-callout.frenzy { color: #fef08a; font-size: 24px; }
 
-  /* Top-Right: Single Clean Pause Orb */
-  .hud-top-right { position: absolute; top: 14px; right: 16px; pointer-events: auto; }
-
-  /* Bottom-Right: Pure Iconic Sapphire Dash Orb (NO text labels!) */
-  #dash-btn-wrap { position: absolute; bottom: 22px; right: 26px; pointer-events: auto; transition: left 0.2s, right 0.2s; }
-  #dash-btn-wrap.left-hand { right: auto; left: 26px; }
+  /* Bottom Dash Button (Thumb-ergonomic with safe-area) */
+  #dash-btn-wrap {
+    position: absolute;
+    bottom: calc(20px + var(--safe-bottom));
+    right: calc(20px + var(--safe-right));
+    pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    transition: left 0.2s, right 0.2s;
+  }
+  #dash-btn-wrap.left-hand { right: auto; left: calc(20px + var(--safe-left)); }
   #dash-btn {
-    position: relative; width: 92px; height: 92px; border-radius: 50%; border: none; padding: 0;
+    position: relative; width: 88px; height: 88px; border-radius: 50%; border: none; padding: 0;
     background: radial-gradient(circle at 34% 24%, #8df0ff 0%, #1ea8ff 38%, #0a60c9 76%, #052c6b 100%);
     box-shadow:
       0 8px 24px rgba(0, 12, 38, 0.62),
       0 0 22px rgba(56, 200, 255, 0.55),
       0 0 0 3.5px #a8f4ff,
-      0 0 0 6.5px rgba(7, 18, 40, 0.88),
+      0 0 0 6px rgba(7, 18, 40, 0.88),
       inset 0 5px 10px rgba(255,255,255,0.68),
       inset 0 -6px 12px rgba(3, 24, 64, 0.65);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; transition: transform 0.1s cubic-bezier(0.34,1.56,0.64,1), filter 0.15s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: none;
+    transition: transform 0.1s cubic-bezier(0.34,1.56,0.64,1), filter 0.15s;
   }
   #dash-btn::before {
-    content: ""; position: absolute; top: 8px; left: 18px; right: 18px; height: 22px;
+    content: ""; position: absolute; top: 8px; left: 16px; right: 16px; height: 20px;
     border-radius: 50%; background: linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0));
     pointer-events: none;
   }
   #dash-btn:hover { transform: scale(1.05); }
-  #dash-btn:active { transform: scale(0.92); }
+  #dash-btn:active { transform: scale(0.91); }
   #dash-btn.cooling { filter: saturate(0.32) brightness(0.74); }
-  #dash-btn svg.cd-ring { position: absolute; inset: -6px; width: 104px; height: 104px; transform: rotate(-90deg); pointer-events: none; }
+  #dash-btn.frenzy-ready {
+    background: radial-gradient(circle at 34% 24%, #fff7ae 0%, #fbbf24 45%, #d97706 100%);
+    box-shadow: 0 8px 24px rgba(180, 83, 9, 0.65), 0 0 24px rgba(255, 224, 70, 0.8), 0 0 0 3.5px #fef08a, 0 0 0 6px rgba(28, 12, 0, 0.88);
+  }
+  #dash-btn svg.cd-ring { position: absolute; inset: -6px; width: 100px; height: 100px; transform: rotate(-90deg); pointer-events: none; }
+  .dash-label {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.1em; color: rgba(255,255,255,0.92);
+    text-shadow: 0 1.5px 0 rgba(5, 16, 38, 0.9); text-transform: uppercase;
+  }
 
   /* ==================== OVERLAYS ==================== */
   .overlay {
     position: absolute; inset: 0; z-index: 30;
     display: none; align-items: center; justify-content: center;
-    background: rgba(3, 18, 46, 0.54);
-    backdrop-filter: blur(6px);
-    padding: 18px;
+    background: rgba(3, 18, 46, 0.56);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
   }
   .overlay.open { display: flex; }
 
-  /* Title Screen: Pure Cinematic Showcase (Zero text walls!) */
+  /* Title Screen */
   #title-screen {
-    background: linear-gradient(180deg, rgba(2, 42, 102, 0.06) 0%, rgba(2, 24, 62, 0.04) 60%, rgba(3, 18, 48, 0.38) 100%);
-    backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(2, 42, 102, 0.08) 0%, rgba(2, 24, 62, 0.04) 55%, rgba(3, 18, 48, 0.48) 100%);
+    backdrop-filter: none; -webkit-backdrop-filter: none;
     flex-direction: column; justify-content: space-between;
-    padding: 20px 24px 28px;
+    padding: calc(16px + var(--safe-top)) calc(18px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(18px + var(--safe-left));
   }
   .title-top-bar {
-    width: 100%; max-width: 1220px;
-    display: flex; justify-content: space-between; align-items: flex-start;
+    width: 100%; max-width: 1180px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
   }
   .wallet-cluster { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
   .wallet-pill {
-    padding: 5px 16px 5px 7px; border-radius: 999px;
-    background: linear-gradient(180deg, rgba(10, 44, 96, 0.85), rgba(5, 22, 54, 0.92));
+    padding: 4px 14px 4px 6px; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(10, 44, 96, 0.88), rgba(5, 22, 54, 0.94));
     backdrop-filter: blur(10px);
     box-shadow: 0 5px 14px rgba(0,10,30,0.45), 0 0 0 2px rgba(255, 216, 89, 0.8), 0 0 0 4px rgba(6,18,40,0.75);
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 18px; font-weight: 900; color: #ffe866; text-shadow: 0 2px 0 #07142b;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 17px; font-weight: 900; color: #ffe866; text-shadow: 0 2px 0 #07142b;
     font-variant-numeric: tabular-nums;
   }
-  #coin-icon-canvas { width: 32px; height: 32px; }
+  #coin-icon-canvas { width: 30px; height: 30px; }
   .best-mini {
-    display: none; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px;
-    background: rgba(6, 24, 58, 0.72); border: 1px solid rgba(255, 216, 89, 0.35);
-    font-size: 12px; font-weight: 800; color: #fde68a;
+    display: none; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px;
+    background: rgba(6, 24, 58, 0.78); border: 1px solid rgba(255, 216, 89, 0.35);
+    font-size: 11px; font-weight: 800; color: #fde68a; letter-spacing: 0.03em;
   }
-  .title-nav-orbs { display: flex; gap: 14px; }
+  .title-nav-orbs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .nav-orb-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .nav-orb-lbl {
+    font-size: 10px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
+    color: #e0f2fe; text-shadow: 0 1.5px 3px rgba(3, 12, 32, 0.9);
+  }
 
   .title-center-stage {
-    display: flex; flex-direction: column; align-items: center; gap: 26px;
-    margin: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+    margin: auto; width: 100%;
   }
-  .title-logo-img {
-    width: min(560px, 84vw); height: auto; display: block;
-    filter: drop-shadow(0 14px 24px rgba(0, 18, 48, 0.55));
+  .title-emblem {
+    width: min(500px, 88vw); height: auto; display: block;
+    filter: drop-shadow(0 14px 24px rgba(0, 14, 42, 0.58));
     animation: floatLogo 3.6s ease-in-out infinite;
     pointer-events: none;
   }
   @keyframes floatLogo { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-7px); } }
 
-  /* Whisper-clean 3-icon Mode Selector Dock */
+  .title-bottom-dock {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%;
+  }
   .mode-dock {
-    display: inline-flex; align-items: center; gap: 6px; padding: 5px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px;
     border-radius: 999px;
-    background: rgba(6, 26, 62, 0.76);
+    background: rgba(6, 26, 62, 0.8);
     backdrop-filter: blur(14px);
     box-shadow: 0 8px 24px rgba(0, 10, 30, 0.45), 0 0 0 1.5px rgba(255, 222, 118, 0.38);
+    max-width: 100%;
   }
   .mode-btn {
     border: none; background: transparent; cursor: pointer;
-    padding: 8px 18px; border-radius: 999px;
-    display: inline-flex; align-items: center; gap: 7px;
-    color: rgba(210, 236, 255, 0.78); font-size: 13px; font-weight: 800;
+    padding: 8px 16px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 6px;
+    color: rgba(210, 236, 255, 0.82); font-size: 13px; font-weight: 800;
+    white-space: nowrap;
     transition: all 0.16s ease;
   }
   .mode-btn:hover { color: #ffffff; background: rgba(255,255,255,0.08); }
@@ -342,137 +440,160 @@
     color: #291100;
     box-shadow: 0 3px 10px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.75);
   }
+  .mode-desc {
+    font-size: 12px; font-weight: 800; color: rgba(224, 242, 254, 0.9);
+    text-shadow: 0 1.5px 4px rgba(3, 12, 32, 0.95);
+    text-align: center; padding: 2px 12px;
+  }
 
-  /* ==================== MODALS (VISUAL-FIRST, ZERO TEXT WALLS) ==================== */
+  /* ==================== MODALS ==================== */
   .modal-card {
-    width: min(700px, 94vw); max-height: 88vh; overflow-y: auto;
-    padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 18px;
+    width: min(680px, 95vw); max-height: 88dvh; overflow-y: auto;
+    padding: 20px 20px 22px; display: flex; flex-direction: column; gap: 15px;
     scrollbar-width: thin; scrollbar-color: rgba(255,216,89,0.5) transparent;
+    -webkit-overflow-scrolling: touch;
   }
   .modal-card::-webkit-scrollbar { width: 6px; }
   .modal-card::-webkit-scrollbar-thumb { background: rgba(255,216,89,0.5); border-radius: 999px; }
-  .modal-top {
-    display: flex; justify-content: space-between; align-items: center;
-  }
+  .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .modal-heading {
-    margin: 0; font-size: 21px; font-weight: 900; color: #ffe866; letter-spacing: 0.06em;
+    margin: 0; font-size: 20px; font-weight: 900; color: #ffe866; letter-spacing: 0.04em;
     text-shadow: 0 2px 0 rgba(6, 16, 36, 0.8);
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 8px;
   }
   .modal-badge {
     font-size: 12px; font-weight: 800; color: #bae6fd;
     padding: 3px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.16);
-    border: 1px solid rgba(125, 211, 252, 0.3);
+    border: 1px solid rgba(125, 211, 252, 0.3); white-space: nowrap;
   }
 
-  /* Pause: Minimap + 4 Icon Toggles + 3 Icon Actions */
   #minimap-canvas {
-    width: 100%; height: 152px; border-radius: 16px; display: block;
+    width: 100%; height: 140px; border-radius: 16px; display: block;
     border: 1.5px solid rgba(255, 216, 89, 0.48); background: #07224d;
     box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
   }
-  .icon-dock-row {
-    display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+  .minimap-legend {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    font-size: 11px; font-weight: 800; color: #cbd5e1; margin-top: -6px;
   }
-  .icon-toggle-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .icon-micro-label { font-size: 11px; font-weight: 800; color: rgba(206, 232, 255, 0.78); }
+  .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 
-  /* Evolution: Big Visual Morph Cards + Compact Icon Stat Chips */
-  .evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+  .icon-dock-row {
+    display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap;
+  }
+  .icon-toggle-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .icon-micro-label { font-size: 11px; font-weight: 800; color: rgba(206, 232, 255, 0.85); letter-spacing: 0.02em; }
+
+  /* Evolution Modal */
+  .evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
   .evo-card {
-    background: linear-gradient(180deg, rgba(18, 72, 146, 0.75) 0%, rgba(8, 32, 74, 0.9) 100%);
+    background: linear-gradient(180deg, rgba(18, 72, 146, 0.78) 0%, rgba(8, 32, 74, 0.92) 100%);
     border: 2px solid rgba(125, 211, 252, 0.35); border-radius: 20px;
-    padding: 16px 14px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    padding: 14px 12px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
     transition: transform 0.16s cubic-bezier(0.34,1.56,0.64,1), border-color 0.15s, box-shadow 0.15s;
   }
-  .evo-card:hover { transform: translateY(-4px); border-color: rgba(255, 228, 94, 0.75); }
+  .evo-card:hover { transform: translateY(-3px); border-color: rgba(255, 228, 94, 0.75); }
   .evo-card.selected {
     border-color: #ffe866;
-    background: linear-gradient(180deg, rgba(26, 98, 186, 0.92), rgba(10, 44, 98, 0.96));
-    box-shadow: 0 0 24px rgba(255, 224, 70, 0.32), inset 0 1px 0 rgba(255,255,255,0.4);
+    background: linear-gradient(180deg, rgba(26, 98, 186, 0.94), rgba(10, 44, 98, 0.98));
+    box-shadow: 0 0 24px rgba(255, 224, 70, 0.34), inset 0 1px 0 rgba(255,255,255,0.4);
   }
   .evo-stage-box {
-    width: 152px; height: 98px; border-radius: 14px;
+    width: 144px; height: 90px; border-radius: 14px;
     background: radial-gradient(circle, rgba(56, 212, 255, 0.42), rgba(6, 30, 72, 0.85));
     display: flex; align-items: center; justify-content: center;
   }
-  .evo-name { font-size: 18px; font-weight: 900; color: #ffe866; }
+  .evo-name { font-size: 17px; font-weight: 900; color: #ffe866; }
   .evo-stat-chip {
     display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 12px; border-radius: 999px;
-    background: rgba(5, 18, 42, 0.7); border: 1px solid rgba(125, 211, 252, 0.35);
-    font-size: 13px; font-weight: 900; color: #e0f5ff;
+    padding: 4px 11px; border-radius: 999px;
+    background: rgba(5, 18, 42, 0.75); border: 1px solid rgba(125, 211, 252, 0.35);
+    font-size: 12px; font-weight: 900; color: #e0f5ff;
   }
+  .evo-desc { font-size: 12px; font-weight: 700; color: rgba(203, 234, 255, 0.85); line-height: 1.35; }
 
-  /* Codex: Visual Specimen Sprite Gallery! */
-  .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  /* Codex Gallery */
+  .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 9px; }
   .specimen-tile {
-    background: linear-gradient(180deg, rgba(14, 58, 122, 0.7), rgba(6, 26, 62, 0.9));
+    background: linear-gradient(180deg, rgba(14, 58, 122, 0.72), rgba(6, 26, 62, 0.92));
     border: 1.5px solid rgba(125, 211, 252, 0.28); border-radius: 16px;
-    padding: 8px 6px 9px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 7px 5px 8px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
     transition: transform 0.14s, border-color 0.14s, background 0.14s;
   }
   .specimen-tile:hover { transform: translateY(-2px); border-color: rgba(255, 224, 70, 0.65); }
-  .specimen-tile.active { border-color: #ffe866; background: linear-gradient(180deg, rgba(24, 88, 168, 0.88), rgba(10, 42, 92, 0.95)); }
+  .specimen-tile.active { border-color: #ffe866; background: linear-gradient(180deg, rgba(24, 88, 168, 0.9), rgba(10, 42, 92, 0.96)); }
   .specimen-tile.mastered { border-color: rgba(255, 216, 89, 0.8); }
-  .specimen-canvas { width: 88px; height: 58px; }
+  .specimen-canvas { width: 82px; height: 54px; }
   .specimen-pips { display: flex; gap: 5px; align-items: center; }
   .pip { width: 8px; height: 8px; border-radius: 50%; background: rgba(148, 163, 184, 0.28); }
   .pip.seen { background: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
   .pip.eaten { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
   .pip.star { background: #ffe866; box-shadow: 0 0 6px #ffe866; }
   .specimen-detail-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 10px 16px; border-radius: 14px;
-    background: rgba(5, 18, 44, 0.76); border: 1px solid rgba(255, 216, 89, 0.3);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; border-radius: 14px;
+    background: rgba(5, 18, 44, 0.78); border: 1px solid rgba(255, 216, 89, 0.3);
     font-size: 13px; color: #dbeafe; font-weight: 700;
   }
 
-  /* Shop: Visual Swatch / Skin Preview Tiles */
-  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+  /* Shop Gallery */
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 11px; }
   .shop-tile {
-    background: linear-gradient(180deg, rgba(16, 62, 128, 0.72), rgba(7, 28, 66, 0.9));
+    background: linear-gradient(180deg, rgba(16, 62, 128, 0.74), rgba(7, 28, 66, 0.92));
     border: 2px solid rgba(125, 211, 252, 0.3); border-radius: 18px;
-    padding: 12px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 11px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
     transition: transform 0.14s, border-color 0.14s;
   }
   .shop-tile:hover { transform: translateY(-2px); border-color: rgba(255, 224, 70, 0.7); }
-  .shop-tile.equipped { border-color: #ffe866; box-shadow: 0 0 18px rgba(255, 216, 89, 0.25); }
-  .shop-preview-canvas { width: 124px; height: 74px; border-radius: 12px; background: radial-gradient(circle, rgba(56,212,255,0.3), rgba(5,22,52,0.85)); }
+  .shop-tile.equipped { border-color: #ffe866; box-shadow: 0 0 18px rgba(255, 216, 89, 0.28); }
+  .shop-tile.locked { opacity: 0.72; }
+  .shop-preview-canvas { width: 118px; height: 70px; border-radius: 12px; background: radial-gradient(circle, rgba(56,212,255,0.3), rgba(5,22,52,0.85)); }
   .shop-price-pill {
     display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px;
-    background: rgba(5, 18, 44, 0.72); border: 1px solid rgba(255, 216, 89, 0.45);
-    font-size: 13px; font-weight: 900; color: #ffe866;
+    background: rgba(5, 18, 44, 0.75); border: 1px solid rgba(255, 216, 89, 0.45);
+    font-size: 12px; font-weight: 900; color: #ffe866;
   }
   .shop-price-pill.owned { background: rgba(16, 185, 129, 0.25); border-color: #4ade80; color: #86efac; }
+  .shop-price-pill.cant-afford { color: #94a3b8; border-color: rgba(148,163,184,0.35); }
 
-  /* Result Screen: Dramatic Stars + Fish Showcase + 4 Clean Icon Tiles */
-  .stars-row { display: flex; justify-content: center; gap: 10px; }
-  .star-svg { width: 46px; height: 46px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
-  .star-svg.off { opacity: 0.2; filter: grayscale(1); }
-  .result-showcase {
-    display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap;
-    padding: 10px 0 4px;
+  /* How to Play Guide Modal */
+  .guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 11px; }
+  .guide-card {
+    background: rgba(6, 24, 56, 0.76); border: 1px solid rgba(125, 211, 252, 0.3);
+    border-radius: 18px; padding: 14px 12px; display: flex; flex-direction: column; gap: 6px;
   }
+  .guide-card-title { font-size: 14px; font-weight: 900; color: #ffe866; display: flex; align-items: center; gap: 7px; }
+  .guide-card-body { font-size: 12px; font-weight: 700; color: #dbeafe; line-height: 1.45; }
+
+  /* Result Screen */
+  .stars-row { display: flex; justify-content: center; gap: 10px; }
+  .star-svg { width: 44px; height: 44px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45)); }
+  .star-svg.off { opacity: 0.2; filter: grayscale(1); }
+  .star-goals { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .star-goal-chip {
+    padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.3); color: #94a3b8;
+  }
+  .star-goal-chip.done {
+    background: rgba(16, 185, 129, 0.2); border-color: rgba(74, 222, 128, 0.6); color: #86efac;
+  }
+  .result-showcase { display: flex; align-items: center; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 4px 0; }
   #result-fish-canvas {
-    width: 176px; height: 112px; border-radius: 18px;
+    width: 164px; height: 104px; border-radius: 18px;
     background: radial-gradient(circle, rgba(56, 212, 255, 0.4), rgba(6, 26, 62, 0.85));
     border: 1.5px solid rgba(255, 216, 89, 0.5);
   }
-  .result-metrics {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-  }
-  @media (max-width: 560px) { .result-metrics { grid-template-columns: repeat(2, 1fr); } }
+  .result-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
   .metric-tile {
-    background: rgba(6, 24, 56, 0.72); border: 1px solid rgba(125, 211, 252, 0.26);
-    border-radius: 16px; padding: 12px 10px;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: rgba(6, 24, 56, 0.74); border: 1px solid rgba(125, 211, 252, 0.26);
+    border-radius: 15px; padding: 10px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
   }
-  .metric-num { font-size: 20px; font-weight: 900; color: #ffe866; font-variant-numeric: tabular-nums; }
-  .metric-lbl { font-size: 11px; font-weight: 800; color: rgba(186, 230, 253, 0.78); }
+  .metric-num { font-size: 18px; font-weight: 900; color: #ffe866; font-variant-numeric: tabular-nums; }
+  .metric-lbl { font-size: 11px; font-weight: 800; color: rgba(186, 230, 253, 0.8); text-transform: uppercase; letter-spacing: 0.03em; }
   .result-ribbon {
     display: none; text-align: center; padding: 8px 14px; border-radius: 12px;
     background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(74, 222, 128, 0.5);
@@ -484,28 +605,80 @@
     color: #fef3c7; font-size: 13px; font-weight: 800;
   }
 
-  /* Resume Countdown & Minimal Gesture Icon Hint */
+  /* Resume Countdown & Gesture Cue */
   #resume-countdown {
     position: absolute; inset: 0; z-index: 45; display: none; align-items: center; justify-content: center;
-    background: rgba(3, 18, 46, 0.46); font-size: 96px; font-weight: 900; color: #ffe866;
+    background: rgba(3, 18, 46, 0.46); font-size: 92px; font-weight: 900; color: #ffe866;
     -webkit-text-stroke: 3.5px #08152b; text-shadow: 0 8px 0 #08152b; pointer-events: none;
   }
   #gesture-cue {
-    position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
-    z-index: 20; display: none; align-items: center; gap: 10px;
-    padding: 8px 18px; border-radius: 999px;
-    background: rgba(6, 26, 62, 0.82); backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(255, 216, 89, 0.65);
-    color: #fff6c2; font-size: 14px; font-weight: 800; pointer-events: none;
+    position: absolute; bottom: calc(116px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    z-index: 20; display: none; align-items: center; gap: 8px;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(6, 26, 62, 0.86); backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 216, 89, 0.7);
+    color: #fff6c2; font-size: 13px; font-weight: 900; letter-spacing: 0.03em;
+    pointer-events: none; white-space: nowrap;
   }
 
-  @media (max-width: 720px) {
-    .avatar-medallion { width: 54px; height: 54px; }
-    #avatar-canvas { width: 50px; height: 50px; }
-    .growth-capsule { width: 158px; padding: 5px 10px 5px 20px; }
-    #dash-btn { width: 78px; height: 78px; }
-    #dash-btn svg.cd-ring { width: 90px; height: 90px; }
-    .play-jewel-btn { height: 64px; padding: 0 36px 0 28px; font-size: 22px; }
+  /* ==================== MOBILE PORTRAIT & LANDSCAPE ERGONOMICS ==================== */
+  @media (max-width: 640px) {
+    .hud-top-bar {
+      grid-template-columns: 1fr auto;
+      grid-template-rows: auto auto;
+      row-gap: 6px;
+    }
+    .hud-top-left { grid-column: 1; grid-row: 1; }
+    .hud-top-right { grid-column: 2; grid-row: 1; }
+    .hud-top-center { grid-column: 1 / -1; grid-row: 2; }
+    .avatar-medallion { width: 48px; height: 48px; }
+    #avatar-canvas { width: 44px; height: 44px; }
+    .growth-capsule { width: 150px; padding: 4px 10px 4px 18px; }
+    .lv-badge { font-size: 13px; }
+    .growth-bar-outer { height: 12px; }
+    .heart-icon { width: 18px; height: 18px; }
+    .crest-strip { padding: 5px 14px; gap: 10px; }
+    .timer-val, .score-val { font-size: 14px; }
+    #cinematic-callout { top: calc(152px + var(--safe-top)); font-size: 17px; }
+    #dash-btn { width: 80px; height: 80px; }
+    #dash-btn svg.cd-ring { width: 92px; height: 92px; }
+    .play-jewel-btn { height: 60px; padding: 0 34px 0 28px; font-size: 20px; }
+    .orb-btn { width: 46px; height: 46px; }
+    .orb-btn.lg { width: 60px; height: 60px; }
+    .mode-btn { padding: 7px 12px; font-size: 12px; }
+    .result-metrics { grid-template-columns: repeat(2, 1fr); }
+    .evo-grid { grid-template-columns: 1fr; }
+    .evo-card { flex-direction: row; text-align: left; padding: 10px 12px; gap: 12px; }
+    .evo-stage-box { width: 96px; height: 66px; flex-shrink: 0; }
+    .evo-card-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: 1; }
+    .modal-card { padding: 16px 15px 18px; gap: 12px; border-radius: 22px; }
+  }
+
+  /* Compact Mobile Landscape (short viewport height) */
+  @media (max-height: 460px) {
+    #title-screen { padding-top: calc(10px + var(--safe-top)); padding-bottom: calc(10px + var(--safe-bottom)); }
+    .title-center-stage { gap: 10px; }
+    .title-emblem { width: min(330px, 52vw); }
+    .play-jewel-btn { height: 52px; padding: 0 30px 0 24px; font-size: 18px; }
+    .mode-desc { display: none; }
+    .avatar-medallion { width: 46px; height: 46px; }
+    #avatar-canvas { width: 42px; height: 42px; }
+    .growth-capsule { width: 152px; }
+    #dash-btn { width: 74px; height: 74px; }
+    #dash-btn svg.cd-ring { width: 86px; height: 86px; }
+    .modal-card { max-height: 94dvh; padding: 12px 16px; gap: 8px; }
+    #minimap-canvas { height: 96px; }
+    .stars-row { gap: 6px; }
+    .star-svg { width: 30px; height: 30px; }
+    #result-title { font-size: 18px !important; }
+    .result-showcase { padding: 0; }
+    #result-fish-canvas { width: 108px; height: 68px; border-radius: 12px; }
+    .metric-tile { padding: 6px 6px; border-radius: 12px; }
+    .metric-num { font-size: 15px; }
+    .metric-lbl { font-size: 10px; }
+    .result-tip, .result-ribbon { padding: 5px 10px; font-size: 11px; }
+    #result-modal .orb-btn { width: 42px; height: 42px; }
+    #result-modal .orb-btn.lg { width: 52px; height: 52px; }
   }
 </style>
 </head>
@@ -515,69 +688,79 @@
 
   <!-- ==================== IN-GAME HUD ==================== -->
   <div id="hud">
-    <div class="hud-top-left">
-      <div class="hero-capsule-row">
-        <div class="avatar-medallion"><canvas id="avatar-canvas" width="128" height="128"></canvas></div>
-        <div class="growth-capsule">
-          <span class="lv-badge" id="hud-lv">Lv.1</span>
-          <div class="growth-bar-outer"><div class="growth-bar-fill" id="hud-growth-fill"></div></div>
-        </div>
-      </div>
-      <div class="sub-status-row">
-        <div class="hearts-row" id="hud-hearts"></div>
-        <div class="perk-icons" id="hud-perks"></div>
-      </div>
-    </div>
-
-    <div class="hud-top-center">
-      <div class="crest-strip">
-        <span class="crest-metric">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#bae6fd" stroke-width="2.4"/><path d="M12 9v4l2.8 1.8M9.5 2h5" stroke="#ffe866" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <span class="timer-val" id="hud-timer">06:00</span>
-        </span>
-        <span class="crest-sep"></span>
-        <span class="crest-metric">
-          <svg width="17" height="17" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z" fill="#ffe866" stroke="#7c2d12" stroke-width="1.5"/></svg>
-          <span class="score-val" id="hud-score">0</span>
-        </span>
-      </div>
-      <div class="combo-float" id="hud-combo">×1.5</div>
-      <div id="boss-hud">
-        <div class="boss-medallion"><canvas id="boss-avatar-canvas" width="108" height="108"></canvas></div>
-        <div class="boss-plaque-body">
-          <div class="armor-plates" id="boss-plates">
-            <div class="armor-plate"></div>
-            <div class="armor-plate"></div>
-            <div class="armor-plate"></div>
+    <div class="hud-top-bar">
+      <div class="hud-top-left">
+        <div class="hero-capsule-row">
+          <div class="avatar-medallion"><canvas id="avatar-canvas" width="128" height="128"></canvas></div>
+          <div class="growth-capsule">
+            <span class="lv-badge" id="hud-lv">Lv.1</span>
+            <div class="growth-bar-outer"><div class="growth-bar-fill" id="hud-growth-fill"></div></div>
           </div>
-          <div class="boss-core-bar" id="boss-core-bar"><div class="boss-core-fill" id="boss-core-fill"></div></div>
         </div>
+        <div class="sub-status-row">
+          <div class="hearts-row" id="hud-hearts"></div>
+          <div class="perk-icons" id="hud-perks"></div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="crest-strip">
+          <span class="crest-metric">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#bae6fd" stroke-width="2.4"/><path d="M12 9v4l2.8 1.8M9.5 2h5" stroke="#ffe866" stroke-width="2.4" stroke-linecap="round"/></svg>
+            <span class="timer-val" id="hud-timer">06:00</span>
+          </span>
+          <span class="crest-sep"></span>
+          <span class="crest-metric">
+            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z" fill="#ffe866" stroke="#7c2d12" stroke-width="1.5"/></svg>
+            <span class="score-val" id="hud-score">0</span>
+          </span>
+        </div>
+
+        <div class="objective-pill" id="hud-objective">Eat silverfish to reach Lv.2</div>
+
+        <div class="combo-row">
+          <div class="combo-float" id="hud-combo">×1.5</div>
+        </div>
+
+        <div id="boss-hud">
+          <div class="boss-medallion"><canvas id="boss-avatar-canvas" width="108" height="108"></canvas></div>
+          <div class="boss-plaque-body">
+            <span class="boss-plaque-label" id="boss-plaque-label">ABYSSAL LEVIATHAN</span>
+            <div class="armor-plates" id="boss-plates">
+              <div class="armor-plate"></div>
+              <div class="armor-plate"></div>
+              <div class="armor-plate"></div>
+            </div>
+            <div class="boss-core-bar" id="boss-core-bar"><div class="boss-core-fill" id="boss-core-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <button class="orb-btn" id="btn-pause" aria-label="Pause" title="Pause">
+          <svg width="18" height="20" viewBox="0 0 22 24" fill="none">
+            <rect x="2" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
+            <rect x="13.5" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
+          </svg>
+        </button>
       </div>
     </div>
 
-    <div id="cinematic-callout">珊瑚浅滩</div>
-
-    <div class="hud-top-right">
-      <button class="orb-btn" id="btn-pause" aria-label="暂停" title="暂停">
-        <svg width="20" height="22" viewBox="0 0 22 24" fill="none">
-          <rect x="2" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
-          <rect x="13.5" y="2" width="6.5" height="20" rx="3" fill="#fff"/>
-        </svg>
-      </button>
-    </div>
+    <div id="cinematic-callout">CORAL SHALLOWS</div>
 
     <div id="dash-btn-wrap">
-      <button id="dash-btn" aria-label="冲刺" title="冲刺">
+      <button id="dash-btn" aria-label="Dash" title="Dash (Space)">
         <svg class="cd-ring" viewBox="0 0 100 100">
           <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="4.5"/>
           <circle id="dash-cd-arc" cx="50" cy="50" r="46" fill="none" stroke="#ffe866" stroke-width="5"
                   stroke-dasharray="289.02" stroke-dashoffset="0" stroke-linecap="round"/>
         </svg>
-        <svg width="48" height="30" viewBox="0 0 48 30" fill="none">
+        <svg width="42" height="26" viewBox="0 0 48 30" fill="none">
           <path d="M2 10h12M0 15h14M3 20h11" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
           <path d="M20 15c5-10 16-11 26-1-10 10-21 9-26-1z" fill="#ffffff"/>
           <path d="M20 15l-6.5-7v14L20 15z" fill="#ffffff"/>
         </svg>
+        <span class="dash-label">DASH</span>
       </button>
     </div>
   </div>
@@ -585,7 +768,7 @@
   <div id="gesture-cue"></div>
   <div id="resume-countdown">3</div>
 
-  <!-- ==================== TITLE SCREEN (PURE CINEMA) ==================== -->
+  <!-- ==================== TITLE SCREEN ==================== -->
   <div class="overlay open" id="title-screen">
     <div class="title-top-bar">
       <div class="wallet-cluster">
@@ -595,53 +778,110 @@
         </div>
         <div class="best-mini" id="best-mini">
           <svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2l-5-4.9 6.9-1z" fill="#ffe866"/></svg>
+          <span>BEST</span>
           <span id="best-score-mini">0</span>
         </div>
       </div>
 
       <div class="title-nav-orbs">
-        <button class="orb-btn" id="btn-open-codex" aria-label="图鉴" title="海洋图鉴">
-          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-            <path d="M4 6.5C4 5.1 5.1 4 6.5 4H12c1.4 0 2 .8 2 2v16c0-.8-.8-1.5-2-1.5H6.5C5.1 20.5 4 19.6 4 18.2V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M24 6.5C24 5.1 22.9 4 21.5 4H16c-1.4 0-2 .8-2 2v16c0-.8.8-1.5 2-1.5h5.5c1.4 0 2.5-.9 2.5-2.3V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
-            <circle cx="9.2" cy="11.5" r="2.2" fill="#ffe866"/>
-            <path d="M17.5 11.5h3.5M17.5 15h2.5" stroke="#ffe866" stroke-width="2.2" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <button class="orb-btn" id="btn-open-shop" aria-label="外观" title="外观工坊">
-          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
-            <path d="M4 19l2-10 5 4 3-7 3 7 5-4 2 10H4z" fill="#ffe866" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-            <rect x="5" y="21" width="18" height="3" rx="1.5" fill="#fff"/>
-          </svg>
-        </button>
+        <div class="nav-orb-item">
+          <button class="orb-btn sm" id="btn-title-sound" aria-label="Toggle Sound" title="Sound">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          </button>
+          <span class="nav-orb-lbl" id="lbl-title-sound">Sound</span>
+        </div>
+        <div class="nav-orb-item">
+          <button class="orb-btn sm" id="btn-open-guide" aria-label="How to Play" title="How to Play">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.2"/><path d="M9.6 9.5a2.6 2.6 0 015 .9c0 1.7-2.6 2.1-2.6 3.8M12 17.6h.01" stroke="#ffe866" stroke-width="2.4" stroke-linecap="round"/></svg>
+          </button>
+          <span class="nav-orb-lbl">Guide</span>
+        </div>
+        <div class="nav-orb-item">
+          <button class="orb-btn sm" id="btn-open-codex" aria-label="Ocean Codex" title="Ocean Codex">
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M4 6.5C4 5.1 5.1 4 6.5 4H12c1.4 0 2 .8 2 2v16c0-.8-.8-1.5-2-1.5H6.5C5.1 20.5 4 19.6 4 18.2V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M24 6.5C24 5.1 22.9 4 21.5 4H16c-1.4 0-2 .8-2 2v16c0-.8.8-1.5 2-1.5h5.5c1.4 0 2.5-.9 2.5-2.3V6.5z" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="9.2" cy="11.5" r="2.2" fill="#ffe866"/>
+              <path d="M17.5 11.5h3.5M17.5 15h2.5" stroke="#ffe866" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <span class="nav-orb-lbl">Codex</span>
+        </div>
+        <div class="nav-orb-item">
+          <button class="orb-btn sm" id="btn-open-shop" aria-label="Skins & Trails" title="Wardrobe Shop">
+            <span class="notif-dot" id="shop-notif-dot"></span>
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M4 19l2-10 5 4 3-7 3 7 5-4 2 10H4z" fill="#ffe866" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="5" y="21" width="18" height="3" rx="1.5" fill="#fff"/>
+            </svg>
+          </button>
+          <span class="nav-orb-lbl">Shop</span>
+        </div>
       </div>
     </div>
 
     <div class="title-center-stage">
-      <img id="title-logo-img" class="title-logo-img" alt="大鱼吃小鱼" />
+      <!-- Sculpted English Comic-Ocean Emblem (scales crisp at any mobile DPR) -->
+      <svg class="title-emblem" viewBox="0 0 640 225" fill="none" role="img" aria-label="Big Fish: Reef to Abyss">
+        <defs>
+          <linearGradient id="goldFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff8b0"/>
+            <stop offset="42%" stop-color="#ffc828"/>
+            <stop offset="78%" stop-color="#ff8c12"/>
+            <stop offset="100%" stop-color="#d94e07"/>
+          </linearGradient>
+          <linearGradient id="subAqua" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e0f9ff"/>
+            <stop offset="55%" stop-color="#6ee7ff"/>
+            <stop offset="100%" stop-color="#0ea5e9"/>
+          </linearGradient>
+          <linearGradient id="coralL" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd166"/>
+            <stop offset="100%" stop-color="#ef476f"/>
+          </linearGradient>
+        </defs>
+        <!-- Decorative Coral & Splash Accents -->
+        <path d="M72 152c-18-16-24-40-10-58 8 10 10 22 14 26 4-16 14-28 26-34-4 18 0 32 8 44l-38 22z" fill="url(#coralL)" stroke="#07214a" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M568 152c18-16 24-40 10-58-8 10-10 22-14 26-4-16-14-28-26-34 4 18 0 32-8 44l38 22z" fill="url(#coralL)" stroke="#07214a" stroke-width="6" stroke-linejoin="round"/>
+        <!-- Bubbles & Droplets -->
+        <circle cx="122" cy="40" r="10" fill="#7dd3fc" stroke="#07214a" stroke-width="4"/>
+        <circle cx="119" cy="37" r="3" fill="#fff"/>
+        <circle cx="520" cy="44" r="12" fill="#7dd3fc" stroke="#07214a" stroke-width="4"/>
+        <circle cx="516" cy="40" r="3.5" fill="#fff"/>
+        <path d="M362 28c7-16 20-20 28-14-6 8-7 16-2 24-11 2-20-2-26-10z" fill="#67e8f9" stroke="#07214a" stroke-width="4.5" stroke-linejoin="round"/>
+        <!-- Main Sculpted Title Outline + Extrusion -->
+        <text x="320" y="138" text-anchor="middle" font-family="'SF Pro Rounded','Arial Black','Impact',sans-serif" font-weight="900" font-size="112" letter-spacing="4" fill="#061b40" stroke="#061b40" stroke-width="28" stroke-linejoin="round">BIG FISH</text>
+        <text x="320" y="132" text-anchor="middle" font-family="'SF Pro Rounded','Arial Black','Impact',sans-serif" font-weight="900" font-size="112" letter-spacing="4" fill="#0f478e" stroke="#0f478e" stroke-width="18" stroke-linejoin="round">BIG FISH</text>
+        <text x="320" y="128" text-anchor="middle" font-family="'SF Pro Rounded','Arial Black','Impact',sans-serif" font-weight="900" font-size="112" letter-spacing="4" fill="url(#goldFill)" stroke="#4a1d00" stroke-width="6" stroke-linejoin="round">BIG FISH</text>
+        <!-- Subtitle Ribbon -->
+        <rect x="150" y="156" width="340" height="44" rx="22" fill="#08285e" stroke="#ffd859" stroke-width="4"/>
+        <text x="320" y="185" text-anchor="middle" font-family="'SF Pro Rounded','Nunito',sans-serif" font-weight="900" font-size="22" letter-spacing="5" fill="url(#subAqua)">REEF TO ABYSS</text>
+      </svg>
+
       <button class="play-jewel-btn" id="btn-start-game">
-        <svg width="26" height="28" viewBox="0 0 26 28" fill="none">
+        <svg width="24" height="26" viewBox="0 0 26 28" fill="none">
           <path d="M4 3.5c0-1.6 1.8-2.6 3.2-1.7l17 10.5c1.3.8 1.3 2.6 0 3.4l-17 10.5C5.8 27.1 4 26.1 4 24.5v-21z" fill="#2b1200"/>
         </svg>
-        <span>开始</span>
+        <span>PLAY</span>
       </button>
     </div>
 
-    <div style="display:flex;justify-content:center;width:100%;">
+    <div class="title-bottom-dock">
       <div class="mode-dock" id="mode-tabs">
         <button class="mode-btn active" data-mode="standard">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 1.5M9.5 2h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <span>挑战</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 1.5M9.5 2h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span>6-Min Hunt</span>
         </button>
         <button class="mode-btn" data-mode="endless">
-          <svg width="18" height="16" viewBox="0 0 28 18" fill="none"><path d="M8.5 14C5.5 14 3 11.8 3 9s2.5-5 5.5-5c3.2 0 5.5 5 5.5 5s2.3 5 5.5 5c3 0 5.5-2.2 5.5-5s-2.5-5-5.5-5c-3.2 0-5.5 5-5.5 5s-2.3 5-5.5 5z" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-          <span>无尽</span>
+          <svg width="17" height="15" viewBox="0 0 28 18" fill="none"><path d="M8.5 14C5.5 14 3 11.8 3 9s2.5-5 5.5-5c3.2 0 5.5 5 5.5 5s2.3 5 5.5 5c3 0 5.5-2.2 5.5-5s-2.5-5-5.5-5c-3.2 0-5.5 5-5.5 5s-2.3 5-5.5 5z" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span>Endless</span>
         </button>
         <button class="mode-btn" data-mode="daily">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          <span>每日</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="2.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span>Daily Seed</span>
         </button>
       </div>
+      <div class="mode-desc" id="mode-desc">Evolve to Lv.5 and devour the Abyssal Leviathan in 6 minutes!</div>
     </div>
   </div>
 
@@ -649,75 +889,91 @@
   <div class="overlay" id="evo-modal">
     <div class="glass-panel modal-card">
       <div class="modal-top">
-        <h2 class="modal-heading" id="evo-modal-title">进化形态</h2>
+        <h2 class="modal-heading" id="evo-modal-title">CHOOSE EVOLUTION</h2>
         <span class="modal-badge" id="evo-tier-badge">Lv.3</span>
       </div>
       <div class="evo-grid" id="evo-options"></div>
-      <div style="display:flex;justify-content:center;">
-        <button class="orb-btn gold lg" id="btn-confirm-evo" aria-label="确认" disabled style="opacity:0.45;">
-          <svg width="32" height="32" viewBox="0 0 28 28" fill="none"><path d="M5 14.5l6.5 6.5L23 8" stroke="#2b1200" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="display:flex;justify-content:center;padding-top:2px;">
+        <button class="play-jewel-btn compact" id="btn-confirm-evo" disabled>
+          <span>EVOLVE</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== PAUSE MODAL (ICON DOCK) ==================== -->
+  <!-- ==================== PAUSE MODAL ==================== -->
   <div class="overlay" id="pause-modal">
-    <div class="glass-panel modal-card" style="width:min(620px, 94vw);">
+    <div class="glass-panel modal-card" style="width:min(600px, 95vw);">
       <div class="modal-top">
-        <h2 class="modal-heading" id="pause-zone-heading">珊瑚浅滩</h2>
-        <span class="modal-badge" id="pause-coord-badge">1.5W</span>
+        <h2 class="modal-heading" id="pause-zone-heading">Coral Shallows</h2>
+        <span class="modal-badge" id="pause-coord-badge">1.5W / 18W</span>
       </div>
 
-      <canvas id="minimap-canvas" width="700" height="160"></canvas>
+      <canvas id="minimap-canvas" width="700" height="150"></canvas>
+      <div class="minimap-legend">
+        <span><span class="legend-dot" style="background:#38f8ff;"></span>You</span>
+        <span><span class="legend-dot" style="background:#f472b6;"></span>Pearl Clam</span>
+        <span><span class="legend-dot" style="background:#4ade80;"></span>Nemesis</span>
+        <span><span class="legend-dot" style="background:#ff9d2e;"></span>Leviathan</span>
+      </div>
 
       <div class="icon-dock-row">
         <div class="icon-toggle-wrap">
-          <button class="orb-btn" id="opt-sound" aria-label="音效">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <button class="orb-btn" id="opt-sound" aria-label="Sound">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
-          <span class="icon-micro-label">音效</span>
+          <span class="icon-micro-label" id="lbl-sound">Sound On</span>
         </div>
         <div class="icon-toggle-wrap">
-          <button class="orb-btn dim" id="opt-hand" aria-label="左右手">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <button class="orb-btn dim" id="opt-hand" aria-label="Hand Layout">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
-          <span class="icon-micro-label" id="lbl-hand">右手</span>
+          <span class="icon-micro-label" id="lbl-hand">Right Dash</span>
         </div>
         <div class="icon-toggle-wrap">
-          <button class="orb-btn" id="opt-shake" aria-label="震动">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="16" rx="2.5" stroke="currentColor" stroke-width="2.2"/><path d="M3 8v8M21 8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <button class="orb-btn" id="opt-shake" aria-label="Shake & Haptics">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="7" y="4" width="10" height="16" rx="2.5" stroke="currentColor" stroke-width="2.2"/><path d="M3 8v8M21 8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           </button>
-          <span class="icon-micro-label">震动</span>
+          <span class="icon-micro-label">Haptics</span>
         </div>
         <div class="icon-toggle-wrap">
-          <button class="orb-btn dim" id="opt-flash" aria-label="柔光">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+          <button class="orb-btn dim" id="opt-flash" aria-label="Soft Flash">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
           </button>
-          <span class="icon-micro-label">柔光</span>
+          <span class="icon-micro-label">Soft Flash</span>
         </div>
       </div>
 
-      <div class="icon-dock-row" style="padding-top:4px;gap:26px;">
-        <button class="orb-btn danger" id="btn-quit-run" aria-label="返回首页" title="返回首页">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
-        </button>
-        <button class="orb-btn gold lg" id="btn-resume" aria-label="继续" title="继续">
-          <svg width="28" height="30" viewBox="0 0 26 28" fill="none"><path d="M5 3.5c0-1.5 1.7-2.4 3-1.6l15.5 9.8c1.2.8 1.2 2.5 0 3.3L8 24.8c-1.3.8-3-.1-3-1.6V3.5z" fill="#2b1200"/></svg>
-        </button>
-        <button class="orb-btn" id="btn-restart-from-pause" aria-label="重开" title="重新开始">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+      <div class="icon-dock-row" style="padding-top:4px;gap:22px;">
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn danger" id="btn-quit-run" aria-label="Home" title="Home">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
+          </button>
+          <span class="icon-micro-label">Home</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn gold lg" id="btn-resume" aria-label="Resume" title="Resume">
+            <svg width="26" height="28" viewBox="0 0 26 28" fill="none"><path d="M5 3.5c0-1.5 1.7-2.4 3-1.6l15.5 9.8c1.2.8 1.2 2.5 0 3.3L8 24.8c-1.3.8-3-.1-3-1.6V3.5z" fill="#2b1200"/></svg>
+          </button>
+          <span class="icon-micro-label" style="color:#ffe866;">Resume</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn" id="btn-restart-from-pause" aria-label="Restart" title="Restart">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="icon-micro-label">Restart</span>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== RESULT MODAL ==================== -->
   <div class="overlay" id="result-modal">
-    <div class="glass-panel modal-card" style="width:min(600px, 94vw);">
+    <div class="glass-panel modal-card" style="width:min(600px, 95vw);">
       <div class="stars-row" id="result-stars"></div>
-      <div style="text-align:center;">
-        <h2 class="modal-heading" id="result-title" style="justify-content:center;font-size:24px;">完美通关</h2>
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <h2 class="modal-heading" id="result-title" style="justify-content:center;font-size:24px;">APEX VICTORY</h2>
+        <div class="star-goals" id="result-star-goals"></div>
       </div>
 
       <div class="result-showcase">
@@ -728,13 +984,58 @@
       <div class="result-ribbon" id="result-revenge-box"></div>
       <div class="result-tip" id="result-tip-box"></div>
 
-      <div class="icon-dock-row" style="gap:28px;padding-top:4px;">
-        <button class="orb-btn" id="btn-result-home" aria-label="首页" title="首页">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
+      <div class="icon-dock-row" style="gap:22px;padding-top:4px;">
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn" id="btn-result-home" aria-label="Home" title="Home">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" fill="currentColor"/></svg>
+          </button>
+          <span class="icon-micro-label">Home</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn gold lg" id="btn-result-retry" aria-label="Play Again" title="Play Again">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="#2b1200" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="icon-micro-label" style="color:#ffe866;">Retry</span>
+        </div>
+        <div class="icon-toggle-wrap">
+          <button class="orb-btn" id="btn-result-shop" aria-label="Shop" title="Shop">
+            <span class="notif-dot" id="result-shop-dot"></span>
+            <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+              <path d="M4 19l2-10 5 4 3-7 3 7 5-4 2 10H4z" fill="#ffe866" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="5" y="21" width="18" height="3" rx="1.5" fill="#fff"/>
+            </svg>
+          </button>
+          <span class="icon-micro-label">Shop</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOW TO PLAY GUIDE MODAL ==================== -->
+  <div class="overlay" id="guide-modal">
+    <div class="glass-panel modal-card" style="width:min(640px, 95vw);">
+      <div class="modal-top">
+        <h2 class="modal-heading">HOW TO PLAY</h2>
+        <button class="orb-btn sm" id="btn-close-guide" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
         </button>
-        <button class="orb-btn gold lg" id="btn-result-retry" aria-label="再来一局" title="再来一局">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 102.3-5.6L4 8.5M4 4v4.5h4.5" stroke="#2b1200" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
+      </div>
+      <div class="guide-steps">
+        <div class="guide-card">
+          <div class="guide-card-title">1. Swim & Dash</div>
+          <div class="guide-card-body">Drag anywhere on screen to swim (or use WASD / Arrows). Tap the <b>DASH</b> orb (or Space) to burst forward, snatch fleeing prey, or dodge lunges for a <b>Close-Call</b> bonus!</div>
+        </div>
+        <div class="guide-card">
+          <div class="guide-card-title">2. Feed & Frenzy</div>
+          <div class="guide-card-body">Eat smaller fish marked with cyan arrows. Chain <b>8 bites</b> to ignite <b>FEEDING FRENZY</b> (+25% speed, prey magnet, faster dash & ×2.5 score). Grab glowing <b>Pearl Clams</b> & ocean orbs anytime!</div>
+        </div>
+        <div class="guide-card">
+          <div class="guide-card-title">3. Evolve & Conquer</div>
+          <div class="guide-card-body">Pick morphs at <b>Lv.3</b> & <b>Lv.4</b>, avenge your <b>Scarred Nemesis</b>, then enter Deep Ruins at <b>Lv.5</b>. Lure the <b>Abyssal Leviathan</b> into the stone pillars 3 times to expose and devour its core!</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:center;">
+        <button class="play-jewel-btn compact" id="btn-guide-play"><span>START HUNT</span></button>
       </div>
     </div>
   </div>
@@ -744,20 +1045,20 @@
     <div class="glass-panel modal-card">
       <div class="modal-top">
         <div style="display:flex;align-items:center;gap:10px;">
-          <h2 class="modal-heading">海洋图鉴</h2>
+          <h2 class="modal-heading">OCEAN CODEX</h2>
           <span class="modal-badge" id="codex-progress">0 / 37</span>
         </div>
-        <button class="orb-btn" id="btn-close-codex" style="width:42px;height:42px;" aria-label="关闭">
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <button class="orb-btn sm" id="btn-close-codex" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="codex-grid" id="codex-grid"></div>
       <div class="specimen-detail-bar" id="codex-detail-bar">
-        <span style="color:#ffe866;">点击任意生物图标查看线索</span>
+        <span style="color:#ffe866;">Tap any marine creature to inspect field clues</span>
         <span style="display:inline-flex;gap:10px;font-size:11px;color:#93c5fd;">
-          <span><span class="pip seen" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>见过</span>
-          <span><span class="pip eaten" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>吃过</span>
-          <span><span class="pip star" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>探索</span>
+          <span><span class="pip seen" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>Seen</span>
+          <span><span class="pip eaten" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>Eaten</span>
+          <span><span class="pip star" style="display:inline-block;vertical-align:middle;margin-right:4px;"></span>Mastered</span>
         </span>
       </div>
     </div>
@@ -767,15 +1068,15 @@
   <div class="overlay" id="shop-modal">
     <div class="glass-panel modal-card">
       <div class="modal-top">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <h2 class="modal-heading">外观工坊</h2>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2 class="modal-heading">WARDROBE SHOP</h2>
           <div class="wallet-pill" style="padding:3px 12px 3px 6px;font-size:15px;">
             <canvas id="shop-coin-canvas" width="48" height="48" style="width:24px;height:24px;"></canvas>
             <span id="shop-shells">0</span>
           </div>
         </div>
-        <button class="orb-btn" id="btn-close-shop" style="width:42px;height:42px;" aria-label="关闭">
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <button class="orb-btn sm" id="btn-close-shop" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>
         </button>
       </div>
       <div class="shop-grid" id="shop-grid"></div>
@@ -797,11 +1098,8 @@
     extra: './assets/extra_creatures.webp',
     bgShallows: './assets/bg_shallows.webp',
     bgKelp: './assets/bg_kelp.webp',
-    bgRuins: './assets/bg_ruins.webp',
-    titleLogo: './assets/title_logo.webp'
+    bgRuins: './assets/bg_ruins.webp'
   };
-
-  document.getElementById('title-logo-img').src = ASSET_URLS.titleLogo;
 
   const IMG = {};
   Object.keys(ASSET_URLS).forEach(k => {
@@ -866,58 +1164,66 @@
   }
 
   /* =========================================================
-     2. GDD TABLES & PERSISTENT SAVE
+     2. GAME TABLES, MODE COPY & PERSISTENT SAVE
      ========================================================= */
   const W = 960, H = 540, WORLD_W = 18 * W, WORLD_H = 4 * H, STANDARD_DURATION = 360;
 
+  const MODE_DESCRIPTIONS = {
+    standard: 'Evolve to Lv.5 and devour the Abyssal Leviathan in 6 minutes!',
+    endless:  'No timer! Shifting currents, respawning Leviathans & infinite score chase.',
+    daily:    'Same seeded ocean & morphs for everyone today — compete for the top score!'
+  };
+
   const STAGES = [
-    { id: 1, name: '一阶 · 鱼苗',     req: 0,   next: 20,  len: 1.0, speed: 0.20 * W, turnDeg: 420, camW: 1.00 * W },
-    { id: 2, name: '二阶 · 礁鱼',     req: 20,  next: 80,  len: 1.5, speed: 0.21 * W, turnDeg: 380, camW: 1.24 * W },
-    { id: 3, name: '三阶 · 猎手',     req: 80,  next: 200, len: 2.2, speed: 0.22 * W, turnDeg: 330, camW: 1.50 * W },
-    { id: 4, name: '四阶 · 掠食者',   req: 200, next: 400, len: 3.3, speed: 0.23 * W, turnDeg: 290, camW: 1.76 * W },
-    { id: 5, name: '五阶 · 海洋霸主', req: 400, next: 400, len: 5.0, speed: 0.24 * W, turnDeg: 250, camW: 2.00 * W }
+    { id: 1, name: 'Lv.1 · Reef Fry',         short: 'Reef Fry',         req: 0,   next: 20,  len: 1.0, speed: 0.21 * W, turnDeg: 430, camW: 1.00 * W },
+    { id: 2, name: 'Lv.2 · Reef Runner',      short: 'Reef Runner',      req: 20,  next: 80,  len: 1.5, speed: 0.22 * W, turnDeg: 385, camW: 1.24 * W },
+    { id: 3, name: 'Lv.3 · Swift Hunter',     short: 'Swift Hunter',     req: 80,  next: 200, len: 2.2, speed: 0.23 * W, turnDeg: 335, camW: 1.50 * W },
+    { id: 4, name: 'Lv.4 · Ocean Predator',   short: 'Ocean Predator',   req: 200, next: 400, len: 3.3, speed: 0.24 * W, turnDeg: 295, camW: 1.76 * W },
+    { id: 5, name: 'Lv.5 · Abyssal Apex',     short: 'Abyssal Apex',     req: 400, next: 400, len: 5.0, speed: 0.25 * W, turnDeg: 255, camW: 2.00 * W }
   ];
 
   const EVO_TIER3 = [
-    { id: 'streamline', name: '流线鳍', stat: '冲刺 2.2s', icon: 'bolt' },
-    { id: 'spiny',      name: '刺甲',   stat: '护盾 35s',  icon: 'shield' },
-    { id: 'widejaw',    name: '宽颚',   stat: '咬合 +35%', icon: 'bite' }
+    { id: 'streamline', name: 'Streamline Fin', stat: 'Dash CD 2.0s',  desc: 'Faster dash recharge & stronger burst lunge.', icon: 'bolt' },
+    { id: 'spiny',      name: 'Spiny Armor',    stat: 'Shield 30s',    desc: 'Auto-regenerating spike shield blocks predator hits.', icon: 'shield' },
+    { id: 'widejaw',    name: 'Wide Jaw',       stat: 'Bite +35%',     desc: 'Huge chomp radius with gentle prey pull.', icon: 'bite' }
   ];
   const EVO_TIER4 = [
-    { id: 'sharpturn',  name: '急转',   stat: '转身 ×2',   icon: 'turn' },
-    { id: 'tracker',    name: '追踪',   stat: '连吃 2.5s', icon: 'eye' }
+    { id: 'sharpturn',  name: 'Razor Turn',     stat: 'Turn ×2',       desc: 'Instant hairpin pivots to juke lunges & boss charges.', icon: 'turn' },
+    { id: 'tracker',    name: 'Apex Tracker',   stat: 'Combo +0.8s',   desc: 'Longer combo/frenzy window & tracks rare fish off-screen.', icon: 'eye' }
   ];
 
   const SPECIES = {
-    silver:     { id: 'silver',     name: '银鱼',     len: 0.6, growth: 4,  edible: true,  clue: '连吃 5 条银鱼触发高倍分' },
-    yellowtail: { id: 'yellowtail', name: '黄尾彩鱼', len: 1.1, growth: 8,  edible: true,  clue: '浅滩绕礁时截住吞食' },
-    flying:     { id: 'flying',     name: '飞鱼',     len: 1.7, growth: 12, edible: true,  clue: '顺流加速后停顿时吞食' },
-    purple:     { id: 'purple',     name: '紫斑鱼',   len: 1.8, growth: 15, edible: true,  clue: '在巨藻岔路出口截住鱼群' },
-    barracuda:  { id: 'barracuda',  name: '梭鱼',     len: 2.6, growth: 25, edible: true,  clue: '四阶后反杀标记过的旧敌' },
-    silverback: { id: 'silverback', name: '银背梭鱼', len: 3.6, growth: 35, edible: true,  clue: '等梭鱼吞食 3 条小鱼蜕变后反吃' },
-    puffer:     { id: 'puffer',     name: '河豚',     len: 2.4, growth: 20, edible: true,  clue: '待其泄气 3 秒窗口吞食' },
-    golden:     { id: 'golden',     name: '金鳞鱼',   len: 1.6, growth: 30, edible: true,  clue: '金鳞迁徙事件中追上吞食' },
-    reefshark:  { id: 'reefshark',  name: '礁鲨',     len: 4.0, growth: 45, edible: true,  clue: '五阶后正面反吃遗迹礁鲨' },
-    eel:        { id: 'eel',        name: '深海巨怪', len: 6.2, growth: 0,  edible: false, clue: '红眼亮起时避开洞口突袭' },
-    jellyfish:  { id: 'jellyfish',  name: '发光水母', len: 2.0, growth: 0,  edible: false, clue: '绕开发光触须减速区域' },
-    octopus:    { id: 'octopus',    name: '章鱼',     len: 2.2, growth: 0,  edible: false, clue: '借章鱼墨幕甩开追击者' },
-    turtle:     { id: 'turtle',     name: '海龟',     len: 3.0, growth: 0,  edible: false, clue: '跟随海龟寻找珍珠贝' },
-    boss:       { id: 'boss',       name: '深海霸主', len: 8.0, growth: 0,  edible: false, clue: '诱撞石柱破三甲后吞食核心' }
+    silver:     { id: 'silver',     name: 'Silverfish',       len: 0.6, growth: 4,  edible: true,  clue: 'Chain 5 bites in a row to trigger a combo multiplier' },
+    yellowtail: { id: 'yellowtail', name: 'Sunstripe',        len: 1.1, growth: 8,  edible: true,  clue: 'Ambush schools circling the Coral Shallows reefs' },
+    flying:     { id: 'flying',     name: 'Flying Fish',      len: 1.7, growth: 12, edible: true,  clue: 'Catch them right after their jet-stream burst pauses' },
+    purple:     { id: 'purple',     name: 'Amethyst Snapper', len: 1.8, growth: 15, edible: true,  clue: 'Intercept schools emerging from Kelp Forest lanes' },
+    barracuda:  { id: 'barracuda',  name: 'Barracuda',        len: 2.6, growth: 25, edible: true,  clue: 'At Lv.4+, hunt down your Scarred Nemesis for revenge' },
+    silverback: { id: 'silverback', name: 'Silverback Cuda',  len: 3.6, growth: 35, edible: true,  clue: 'Let a Barracuda eat 3 small fish to evolve, then devour it' },
+    puffer:     { id: 'puffer',     name: 'Pufferfish',       len: 2.4, growth: 20, edible: true,  clue: 'Wait for it to deflate for 3 seconds before biting' },
+    golden:     { id: 'golden',     name: 'Golden Koi',       len: 1.6, growth: 30, edible: true,  clue: 'Dash to catch during the Golden Migration event' },
+    reefshark:  { id: 'reefshark',  name: 'Reef Shark',       len: 4.0, growth: 45, edible: true,  clue: 'Reach Lv.5 to turn the tables on Ruins Reef Sharks' },
+    eel:        { id: 'eel',        name: 'Abyssal Angler',   len: 6.2, growth: 0,  edible: false, clue: 'Dodge clear of cave mouths when red eyes flash' },
+    jellyfish:  { id: 'jellyfish',  name: 'Glow Jellyfish',   len: 2.0, growth: 0,  edible: false, clue: 'Steer around glowing tentacles to avoid slowdown' },
+    octopus:    { id: 'octopus',    name: 'Ink Octopus',      len: 2.2, growth: 0,  edible: false, clue: 'Trigger its ink cloud to shake off pursuing predators' },
+    turtle:     { id: 'turtle',     name: 'Sea Turtle',       len: 3.0, growth: 0,  edible: false, clue: 'Follow Sea Turtles straight to open Pearl Clams' },
+    boss:       { id: 'boss',       name: 'Abyssal Leviathan',len: 8.0, growth: 0,  edible: false, clue: 'Lure into stone pillars 3 times, then devour its core' }
   };
 
   const COSMETICS = [
-    { id: 'trail_bubble', type: 'trail', name: '晴空泡', price: 0,   colors: ['#e0f2fe', '#38bdf8'] },
-    { id: 'trail_gold',   type: 'trail', name: '金鳞光', price: 90,  colors: ['#fef08a', '#f59e0b'] },
-    { id: 'trail_coral',  type: 'trail', name: '珊瑚虹', price: 120, colors: ['#f472b6', '#22d3ee'] },
-    { id: 'skin_classic', type: 'skin',  name: '珊瑚橙', price: 0,   colors: ['#ff9124', '#1d4ed8'], filter: 'none' },
-    { id: 'skin_jade',    type: 'skin',  name: '翡翠光', price: 180, colors: ['#10b981', '#1d4ed8'], filter: 'hue-rotate(95deg) saturate(1.08)' },
-    { id: 'skin_royal',   type: 'skin',  name: '鎏金鳞', price: 225, colors: ['#fbbf24', '#1e40af'], filter: 'hue-rotate(18deg) brightness(1.1) saturate(1.25)' }
+    { id: 'trail_bubble', type: 'trail', name: 'Sky Bubbles',   price: 0,   colors: ['#e0f2fe', '#38bdf8'] },
+    { id: 'trail_gold',   type: 'trail', name: 'Golden Wake',   price: 60,  colors: ['#fef08a', '#f59e0b'] },
+    { id: 'trail_coral',  type: 'trail', name: 'Coral Prism',   price: 90,  colors: ['#f472b6', '#22d3ee'] },
+    { id: 'trail_abyss',  type: 'trail', name: 'Biolum Spark',  price: 140, colors: ['#34d399', '#38f8ff'] },
+    { id: 'skin_classic', type: 'skin',  name: 'Coral Flame',   price: 0,   colors: ['#ff9124', '#1d4ed8'], filter: 'none' },
+    { id: 'skin_jade',    type: 'skin',  name: 'Jade Fin',      price: 120, colors: ['#10b981', '#1d4ed8'], filter: 'hue-rotate(95deg) saturate(1.12)' },
+    { id: 'skin_royal',   type: 'skin',  name: 'Royal Gilded',  price: 180, colors: ['#fbbf24', '#1e40af'], filter: 'hue-rotate(18deg) brightness(1.12) saturate(1.28)' },
+    { id: 'skin_neon',    type: 'skin',  name: 'Abyssal Neon',  price: 240, colors: ['#22d3ee', '#0f172a'], filter: 'hue-rotate(185deg) brightness(1.08) saturate(1.35)' }
   ];
 
   const ZONES = [
-    { id: 'reef',  name: '珊瑚浅滩', start: 0,      end: 6 * W },
-    { id: 'kelp',  name: '海藻森林', start: 6 * W,  end: 12 * W },
-    { id: 'ruins', name: '深海遗迹', start: 12 * W, end: 18 * W }
+    { id: 'reef',  name: 'Coral Shallows', start: 0,      end: 6 * W },
+    { id: 'kelp',  name: 'Kelp Forest',    start: 6 * W,  end: 12 * W },
+    { id: 'ruins', name: 'Deep Ruins',     start: 12 * W, end: 18 * W }
   ];
 
   const SAVE_KEY = 'big_fish_gdd_save_v1';
@@ -951,6 +1257,13 @@
     if (!SAVE.codex[speciesId]) SAVE.codex[speciesId] = { seen: false, eaten: false, special: false };
     if (!SAVE.codex[speciesId][field]) { SAVE.codex[speciesId][field] = true; persistSave(); }
   }
+  function hasAffordableCosmetic() {
+    return COSMETICS.some(item => !SAVE.owned.includes(item.id) && SAVE.shells >= item.price);
+  }
+  function triggerHaptic(pattern) {
+    if (!SAVE.settings.shake) return;
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  }
 
   /* =========================================================
      3. PROCEDURAL WEB AUDIO
@@ -963,20 +1276,45 @@
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     }
-    playEat(combo = 1, isBig = false) {
+    playClick() {
       const ctx = this.ensure(); if (!ctx) return;
-      const now = ctx.currentTime, baseFreq = (isBig ? 240 : 340) * Math.pow(1.055, Math.min(combo - 1, 14));
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(560, now); osc.frequency.exponentialRampToValueAtTime(760, now + 0.045);
+      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.06);
+    }
+    playEat(combo = 1, isBig = false, isFrenzy = false) {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, baseFreq = (isBig ? 240 : 340) * (isFrenzy ? 1.15 : 1.0) * Math.pow(1.055, Math.min(combo - 1, 14));
       const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = 'sine'; osc.frequency.setValueAtTime(baseFreq * 0.72, now); osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.65, now + 0.085);
+      osc.type = isFrenzy ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(baseFreq * 0.72, now); osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.68, now + 0.085);
       gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(isBig ? 0.24 : 0.16, now + 0.015); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
       osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.14);
     }
     playDash() {
       const ctx = this.ensure(); if (!ctx) return;
       const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(420, now + 0.09); osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
-      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.14, now + 0.03); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.27);
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(460, now + 0.09); osc.frequency.exponentialRampToValueAtTime(115, now + 0.24);
+      gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.14, now + 0.025); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.26);
+    }
+    playFrenzy() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime;
+      [440, 554.37, 659.25, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = 'triangle'; const t = now + i * 0.05;
+        osc.frequency.setValueAtTime(freq, t); gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.16, t + 0.02); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+        osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.38);
+      });
+    }
+    playCloseCall() {
+      const ctx = this.ensure(); if (!ctx) return;
+      const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(680, now); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.12);
+      gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 0.17);
     }
     playEvolve() {
       const ctx = this.ensure(); if (!ctx) return;
@@ -1027,7 +1365,7 @@
       [523.25, 659.25, 783.99].forEach((f, i) => {
         const osc = ctx.createOscillator(), gain = ctx.createGain();
         osc.type = 'sine'; const t = now + i * 0.06; osc.frequency.setValueAtTime(f, t);
-        gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        gain.gain.setValueAtTime(0.13, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
         osc.connect(gain).connect(ctx.destination); osc.start(t); osc.stop(t + 0.3);
       });
     }
@@ -1054,6 +1392,13 @@
   function getZoneAt(x) { const wx = wrapX(x); return wx < 6 * W ? ZONES[0] : wx < 12 * W ? ZONES[1] : ZONES[2]; }
   function lenToPx(len) { return len * 68; }
 
+  // Responsive world-to-screen scale so portrait phones stay crisp & readable instead of zoomed out!
+  function getCameraScale(camW) {
+    const aspect = viewW / Math.max(1, viewH);
+    const refW = aspect < 1.0 ? Math.min(viewW * 1.48, viewH * 0.88) : viewW;
+    return refW / camW;
+  }
+
   /* =========================================================
      4. SPRITE ENTITY RENDERERS
      ========================================================= */
@@ -1065,21 +1410,34 @@
   }
 
   function drawPlayerFish(targetCtx, opts) {
-    const { pxLen, angle, swimPhase, mouthOpen = 0, evoTier3 = null, skinId = 'skin_classic', shieldReady = false, hitFlash = 0, evoGlow = 0, stageId = 1, isDashing = false } = opts;
+    const { pxLen, angle, swimPhase, mouthOpen = 0, evoTier3 = null, skinId = 'skin_classic', shieldReady = false, hitFlash = 0, evoGlow = 0, stageId = 1, isDashing = false, isFrenzy = false, magnetActive = false, surgeActive = false } = opts;
     const spec = getPlayerSpriteSpec(stageId, evoTier3);
     const drawW = pxLen * spec.scaleMul, drawH = drawW * (spec.box[3] / spec.box[2]);
-    const skin = COSMETICS.find(c => c.id === skinId) || COSMETICS[3];
+    const skin = COSMETICS.find(c => c.id === skinId) || COSMETICS[4];
 
     targetCtx.save();
     targetCtx.rotate(angle);
     if (Math.cos(angle) < 0) targetCtx.scale(1, -1);
 
-    const swimSq = Math.sin(swimPhase) * (isDashing ? 0.08 : 0.045);
-    const bitePop = 1 + mouthOpen * 0.14;
+    const swimSq = Math.sin(swimPhase) * (isDashing || isFrenzy ? 0.085 : 0.045);
+    const bitePop = 1 + mouthOpen * 0.15;
     targetCtx.scale((1 + swimSq) * bitePop, (1 - swimSq * 0.7) * bitePop);
     targetCtx.rotate(Math.sin(swimPhase * 0.5) * 0.04);
 
-    if (evoGlow > 0) {
+    if (magnetActive) {
+      targetCtx.save();
+      targetCtx.strokeStyle = 'rgba(56, 248, 255, 0.55)';
+      targetCtx.lineWidth = 3; targetCtx.setLineDash([12, 10]);
+      targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.85 + Math.sin(swimPhase) * 6, 0, Math.PI * 2);
+      targetCtx.stroke(); targetCtx.setLineDash([]); targetCtx.restore();
+    }
+    if (isFrenzy) {
+      const fg = targetCtx.createRadialGradient(0, 0, drawW * 0.14, 0, 0, drawW * 0.96);
+      fg.addColorStop(0, 'rgba(255, 240, 120, 0.78)');
+      fg.addColorStop(0.55, 'rgba(255, 136, 24, 0.36)');
+      fg.addColorStop(1, 'rgba(255, 120, 0, 0)');
+      targetCtx.fillStyle = fg; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.96, 0, Math.PI * 2); targetCtx.fill();
+    } else if (evoGlow > 0) {
       const gr = targetCtx.createRadialGradient(0, 0, drawW * 0.12, 0, 0, drawW * 0.85);
       gr.addColorStop(0, `rgba(255, 244, 140, ${0.8 * evoGlow})`); gr.addColorStop(1, 'rgba(255, 196, 20, 0)');
       targetCtx.fillStyle = gr; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.85, 0, Math.PI * 2); targetCtx.fill();
@@ -1091,8 +1449,8 @@
       targetCtx.beginPath(); targetCtx.ellipse(0, 0, drawW * 0.58, drawH * 0.62, 0, 0, Math.PI * 2);
       targetCtx.fill(); targetCtx.stroke(); targetCtx.setLineDash([]); targetCtx.restore();
     }
-    if (isDashing) {
-      targetCtx.save(); targetCtx.strokeStyle = 'rgba(220, 248, 255, 0.85)'; targetCtx.lineWidth = 3; targetCtx.lineCap = 'round';
+    if (isDashing || surgeActive) {
+      targetCtx.save(); targetCtx.strokeStyle = isFrenzy ? 'rgba(255, 240, 130, 0.9)' : 'rgba(220, 248, 255, 0.85)'; targetCtx.lineWidth = 3; targetCtx.lineCap = 'round';
       for (let i = -1; i <= 1; i++) { targetCtx.beginPath(); targetCtx.moveTo(-drawW * 0.48, i * drawH * 0.22); targetCtx.lineTo(-drawW * 0.88 - Math.abs(i) * 14, i * drawH * 0.26); targetCtx.stroke(); }
       targetCtx.restore();
     }
@@ -1189,6 +1547,14 @@
     else if (f.species === 'barracuda' || f.species === 'silverback') { box = WORLD_SPRITES.barracuda; scaleMul = 1.48; }
     else if (f.species === 'reefshark')  { img = IMG.extra; box = EXTRA_SPRITES.reefShark; scaleMul = 1.44; }
 
+    // Pufferfish telegraph shudder 0.55s before inflating!
+    if (f.species === 'puffer' && !f.inflated && f.inflateTimer < 0.55) {
+      const sh = Math.sin(f.anim * 46) * 4.5;
+      targetCtx.translate(sh, 0);
+      targetCtx.strokeStyle = 'rgba(255, 224, 70, 0.88)'; targetCtx.lineWidth = 3;
+      targetCtx.beginPath(); targetCtx.arc(0, 0, pxLen * 0.52, 0, Math.PI * 2); targetCtx.stroke();
+    }
+
     const drawW = pxLen * scaleMul, drawH = drawW * (box[3] / box[2]);
     if (f.evolvingTimer > 0) { targetCtx.fillStyle = `rgba(255, 255, 255, ${0.5 + Math.sin(f.anim * 24) * 0.35})`; targetCtx.beginPath(); targetCtx.arc(0, 0, drawW * 0.65, 0, Math.PI * 2); targetCtx.fill(); }
     if (f.species === 'golden') {
@@ -1260,7 +1626,6 @@
   /* =========================================================
      5. WORLD GENERATION & SIMULATION
      ========================================================= */
-  // Continuous, seamlessly wrapping 1.0x world-space seafloor elevation
   function getSeafloorY(wx) {
     const u = (wrapX(wx) / WORLD_W) * Math.PI * 2;
     return WORLD_H - 96 + Math.sin(u * 18) * 20 + Math.cos(u * 36) * 10;
@@ -1270,22 +1635,18 @@
     const rng = seededRandom(seed), jetDir = rng() < 0.5 ? 1 : -1;
     const obstacles = [], arches = [], kelpPatches = [], props = [], currents = [], clams = [], eelCaves = [], bossPillars = [];
 
-    // Grounded Reef/Ruins Gateways (rooted firmly on seafloor)
-    arches.push({ x: 2.8 * W, y: getSeafloorY(2.8 * W), w: 360, h: 320, zone: 'reef', name: '浅滩拱门' });
-    arches.push({ x: 13.0 * W, y: getSeafloorY(13.0 * W), w: 380, h: 340, zone: 'ruins', name: '遗迹断柱' });
+    arches.push({ x: 2.8 * W, y: getSeafloorY(2.8 * W), w: 360, h: 320, zone: 'reef', name: 'Reef Arch' });
+    arches.push({ x: 13.0 * W, y: getSeafloorY(13.0 * W), w: 380, h: 340, zone: 'ruins', name: 'Ruins Columns' });
 
-    // Grounded Baby-Fish Narrow Crevices (seabed rock tunnel arches rooted on seafloor!)
     const cr1Floor = getSeafloorY(4.5 * W);
     const cr2Floor = getSeafloorY(9.4 * W);
     const crevices = [
       { id: 'crevice_reef', x: 4.5 * W, y: cr1Floor - 85, w: 230, h: 155, maxStage: 2 },
       { id: 'crevice_kelp', x: 9.4 * W, y: cr2Floor - 85, w: 230, h: 155, maxStage: 2 }
     ];
-    // Roof rocks forming the narrow crevice arches (visually supported by grounded side buttresses)
     obstacles.push({ x: 4.5 * W, y: cr1Floor - 220, r: 92, zone: 'reef', sprite: 'rock1', kind: 'archRoof' });
     obstacles.push({ x: 9.4 * W, y: cr2Floor - 220, r: 92, zone: 'kelp', sprite: 'rock1', kind: 'archRoof' });
 
-    // Grounded Seabed Reef Mounds & Tall Grounded Rock Spires (ZERO floating rocks!)
     [
       [0.65 * W, 0,   82, 'rock1', 'mound', 'reef'],
       [1.95 * W, 0,   88, 'rock2', 'mound', 'reef'],
@@ -1310,7 +1671,6 @@
       });
     });
 
-    // Grounded Corals, Sea Fans, Starfish & Shells planted strictly into getSeafloorY(x)!
     const softCorals = new Set(['coralOrange', 'coralPurple', 'coralYellow', 'coralBlue', 'coralPink', 'reefCluster1', 'reefCluster2', 'reefCluster3']);
     const reefPropKeys = ['reefCluster1', 'reefCluster2', 'reefCluster3', 'coralOrange', 'coralPurple', 'coralYellow', 'coralBlue', 'coralPink', 'starfish', 'shell1', 'shell2'];
     for (let i = 0; i < 64; i++) {
@@ -1329,7 +1689,6 @@
       });
     }
 
-    // Kelp Forest (6 - 12W): Swaying kelp + grounded corals
     currents.push({ x: 6.4 * W, y: 0.16 * H, w: 5.2 * W, h: 0.78 * H, dirX: jetDir });
     const kelpKeys = ['kelp1', 'kelp2', 'kelp3', 'kelp4', 'kelp5', 'kelp6', 'kelp7', 'kelp8'];
     for (let i = 0; i < 38; i++) {
@@ -1343,11 +1702,9 @@
       props.push({ x: px, y: getSeafloorY(px) + (isFlat ? 20 : 14), key, scale: isFlat ? 0.8 : (0.95 + rng() * 0.5), flip: rng() < 0.5, swayAmp: softCorals.has(key) ? (key.startsWith('reef') ? 0.055 : 0.12) : 0, phase: rng() * Math.PI * 2 });
     }
 
-    // Deep Sea Ruins (12 - 18W)
     currents.push({ x: 12.2 * W, y: 0.18 * H, w: 2.1 * W, h: 0.72 * H, dirX: -1 });
     const bossGate = { x: 14.1 * W, y: 2.0 * H, w: 120, h: 660 };
     const bossArena = { minX: 14.1 * W, maxX: 17.3 * W, centerX: 15.7 * W, centerY: 2.0 * H };
-    // Grounded monumental ancient stone columns rising all the way from the seafloor!
     bossPillars.push({ x: 15.05 * W, y: 1.75 * H, r: 78, baseY: getSeafloorY(15.05 * W) + 30, hitFlash: 0 });
     bossPillars.push({ x: 16.35 * W, y: 2.35 * H, r: 78, baseY: getSeafloorY(16.35 * W) + 30, hitFlash: 0 });
 
@@ -1358,21 +1715,19 @@
       props.push({ x: px, y: getSeafloorY(px) + (isFlat ? 20 : 14), key, scale: isFlat ? 0.8 : (0.9 + rng() * 0.52), flip: rng() < 0.5, swayAmp: softCorals.has(key) ? (key.startsWith('reef') ? 0.05 : 0.11) : 0, phase: rng() * Math.PI * 2 });
     }
 
-    // Pearl Clams resting firmly on the seafloor sand!
     [5.15 * W, 10.85 * W, 13.65 * W].forEach((x, idx) => clams.push({ id: idx, x, y: getSeafloorY(x) - 10, cooldown: 0 }));
 
-    // Giant Eel Caves built directly into grounded seafloor rock cliffs!
     [{ x: 12.9 * W, dir: 1 }, { x: 17.45 * W, dir: -1 }].forEach((c, idx) => {
       eelCaves.push({ id: idx, x: c.x, y: getSeafloorY(c.x) - 48, baseY: getSeafloorY(c.x) + 22, dir: c.dir });
     });
 
     const landmarks = [
-      { x: 1.2 * W,  y: getSeafloorY(1.2 * W) - 60,  name: '珊瑚塔',   discovered: true },
-      { x: 2.8 * W,  y: getSeafloorY(2.8 * W) - 120, name: '浅滩拱门', discovered: false },
-      { x: 4.5 * W,  y: cr1Floor - 90,               name: '幼鱼捷径', discovered: false },
-      { x: 8.2 * W,  y: 1.9 * H,                     name: '巨藻岔路', discovered: false },
-      { x: 10.5 * W, y: 2.4 * H,                     name: '梭鱼巢',   discovered: false },
-      { x: 14.1 * W, y: 2.0 * H,                     name: '霸主石门', discovered: false }
+      { x: 1.2 * W,  y: getSeafloorY(1.2 * W) - 60,  name: 'Coral Spire',    discovered: true },
+      { x: 2.8 * W,  y: getSeafloorY(2.8 * W) - 120, name: 'Reef Arch',      discovered: false },
+      { x: 4.5 * W,  y: cr1Floor - 90,               name: 'Fry Tunnel',     discovered: false },
+      { x: 8.2 * W,  y: 1.9 * H,                     name: 'Kelp Crossing',  discovered: false },
+      { x: 10.5 * W, y: 2.4 * H,                     name: 'Cuda Lair',      discovered: false },
+      { x: 14.1 * W, y: 2.0 * H,                     name: 'Leviathan Gate', discovered: false }
     ];
     return { seed, jetDir, obstacles, arches, crevices, kelpPatches, props, currents, clams, eelCaves, bossGate, bossArena, bossPillars, landmarks };
   }
@@ -1392,7 +1747,7 @@
 
   let gameMode = 'standard', appState = 'title', G = null, nextFishUid = 1;
   const keys = {};
-  const joy = { active: false, pointerId: null, originX: 0, originY: 0, maxR: 72, vecX: 0, vecY: 0 };
+  const joy = { active: false, pointerId: null, originX: 0, originY: 0, maxR: 66, vecX: 0, vecY: 0 };
 
   function createGameState(mode) {
     const todayStr = new Date().toISOString().slice(0, 10);
@@ -1402,16 +1757,19 @@
       x: 1.45 * W, y: 1.75 * H, prevX: 1.45 * W, prevY: 1.75 * H, vx: 0, vy: 0, angle: 0, stageIdx: 0, growth: 0,
       hearts: 3, maxHearts: 3, invuln: 0, hitFlash: 0, slowTimer: 0, dashTimer: 0, dashCd: 0,
       evoTier3: null, evoTier4: null, shieldCd: 0, evoGlow: 0, swimPhase: 0, mouthOpen: 0,
-      releaseTimer: 0, wasMoving: false, creviceGrace: false, inBossArena: false
+      releaseTimer: 0, wasMoving: false, creviceGrace: false, inBossArena: false,
+      frenzyTimer: 0, magnetTimer: 0, surgeTimer: 0, dodgeCd: 0
     };
     const state = {
       mode, seed, rng, world, player,
       cam: { x: player.x + 80, y: player.y, w: STAGES[0].camW, leadX: 60, leadY: 0, shake: 0 },
       elapsed: 0, timeLeft: mode === 'endless' ? Infinity : STANDARD_DURATION,
-      score: 0, eatScore: 0, revengeBonus: 0, combo: 0, comboTimer: 0, maxCombo: 0,
-      hitstop: 0, slowMo: 0, fishes: [], particles: [], splashes: [], floatTexts: [], inkClouds: [], whales: [],
-      nemesis: null, nemesisMetAt: null, nemesisEatenAt: null, nemesisName: '断鳍疤面梭',
+      score: 0, eatScore: 0, revengeBonus: 0, bonusShells: 0, closeCalls: 0,
+      combo: 0, comboTimer: 0, maxCombo: 0,
+      hitstop: 0, slowMo: 0, fishes: [], pickups: [], particles: [], splashes: [], floatTexts: [], inkClouds: [], whales: [],
+      nemesis: null, nemesisMetAt: null, nemesisEatenAt: null, nemesisName: 'Scarred Barracuda',
       boss: null, bossSpawned: false, bossKilledAt: null, bossPlatesBroken: 0,
+      activeBounty: null, pickupSpawnTimer: 11,
       eventsTriggered: {}, lastZoneId: 'reef', foodCheckTimer: 0, noEdibleTimer: 0,
       idleHintTimer: 0, hasMoved: false, firstPredatorTipShown: false, firstBiteDone: false,
       lastDamageSource: null, lastDamageTip: '', endlessCurrentTimer: 90, bossRespawnTimer: 0,
@@ -1431,12 +1789,23 @@
       aiState: 'patrol', aiTimer: 1 + Math.random() * 2.5, homeX: wrapX(x), homeY: clamp(y, 110, WORLD_H - 130),
       schoolId: null, inflated: false, inflateTimer: 2 + Math.random() * 2,
       eatenSmallCount: 0, evolvingTimer: 0, isNemesis: false, mouthOpen: 0,
-      inkCooldown: 0, chaseTimer: 0, extendPx: 0, state: 'idle', drawX: 0
+      inkCooldown: 0, chaseTimer: 0, extendPx: 0, state: 'idle', drawX: 0, dodgedByPlayer: false
     }, extra);
   }
   function spawnSchool(state, speciesId, centerX, centerY, count, spread = 135) {
     const schoolId = 'sc_' + nextFishUid++, dir = state.rng() < 0.5 ? 0 : Math.PI;
     for (let i = 0; i < count; i++) state.fishes.push(makeFish(speciesId, centerX + (state.rng() - 0.5) * spread * 2, centerY + (state.rng() - 0.5) * spread * 1.1, { schoolId, angle: dir, homeX: wrapX(centerX), homeY: clamp(centerY, 130, WORLD_H - 170) }));
+  }
+  function spawnOceanPickup(state, kind, x, y) {
+    state.pickups.push({
+      id: nextFishUid++,
+      kind, // 'magnet' | 'surge' | 'shell'
+      x: wrapX(x),
+      y: clamp(y, 140, getSeafloorY(x) - 110),
+      baseY: clamp(y, 140, getSeafloorY(x) - 110),
+      anim: Math.random() * Math.PI * 2,
+      life: 28
+    });
   }
   function populateInitialEcosystem(state) {
     const rng = state.rng;
@@ -1456,15 +1825,22 @@
     for (let i = 0; i < 7; i++) state.fishes.push(makeFish('jellyfish', (12.3 + i * 0.82) * W, (2.6 + rng() * 0.95) * H));
     state.world.eelCaves.forEach(cave => state.fishes.push(makeFish('eel', cave.x, cave.y, { angle: cave.dir > 0 ? 0 : Math.PI, homeX: cave.x, homeY: cave.y, dir: cave.dir, state: 'idle', aiTimer: 2.5 })));
     for (let i = 0; i < 2; i++) state.fishes.push(makeFish('turtle', (3.2 + i * 7.5) * W, 2.5 * H));
+    // Initial ocean treasure orbs placed across the three zones
+    spawnOceanPickup(state, 'shell', 2.4 * W, 1.4 * H);
+    spawnOceanPickup(state, 'magnet', 4.0 * W, 1.8 * H);
+    spawnOceanPickup(state, 'surge', 7.8 * W, 1.4 * H);
+    spawnOceanPickup(state, 'shell', 11.4 * W, 1.9 * H);
+    spawnOceanPickup(state, 'magnet', 13.3 * W, 1.5 * H);
   }
 
-  function showCallout(text, warn = false, dur = 2.4) {
+  function showCallout(text, style = 'normal', dur = 2.4) {
     const el = document.getElementById('cinematic-callout');
     el.textContent = text;
-    el.className = 'show' + (warn ? ' warn' : '');
+    const cls = style === true || style === 'warn' ? ' warn' : style === 'frenzy' ? ' frenzy' : '';
+    el.className = 'show' + cls;
     if (G) G.calloutTimer = dur;
   }
-  function addFloatText(x, y, text, color = '#ffe866', size = 20) { if (G) G.floatTexts.push({ x: wrapX(x), y, text, color, size, life: 0.9, maxLife: 0.9 }); }
+  function addFloatText(x, y, text, color = '#ffe866', size = 20) { if (G) G.floatTexts.push({ x: wrapX(x), y, text, color, size, life: 0.95, maxLife: 0.95 }); }
   function spawnSplash(x, y, size = 76, kind = 'splash') { if (G) G.splashes.push({ x: wrapX(x), y, size, kind, life: 0.34, maxLife: 0.34 }); }
   function spawnBurst(x, y, color, count = 10, speed = 150) {
     if (!G) return;
@@ -1476,85 +1852,138 @@
   function triggerDash() {
     if (!G || appState !== 'playing') return;
     const p = G.player; if (p.dashCd > 0 || p.dashTimer > 0) return;
-    p.dashTimer = 0.35; p.dashCd = p.evoTier3 === 'streamline' ? 2.2 : 3.0;
-    SFX.playDash();
+    p.dashTimer = p.evoTier3 === 'streamline' ? 0.40 : 0.35;
+    const baseCd = p.evoTier3 === 'streamline' ? 2.0 : 2.8;
+    p.dashCd = p.frenzyTimer > 0 ? baseCd * 0.5 : baseCd;
+    SFX.playDash(); triggerHaptic(12);
     spawnSplash(p.x - Math.cos(p.angle) * 34, p.y - Math.sin(p.angle) * 34, 88, 'swirl');
-    spawnBurst(p.x - Math.cos(p.angle) * 28, p.y - Math.sin(p.angle) * 28, '#bae6fd', 12, 165);
+    spawnBurst(p.x - Math.cos(p.angle) * 28, p.y - Math.sin(p.angle) * 28, p.frenzyTimer > 0 ? '#fde047' : '#bae6fd', 12, 175);
   }
-  function getComboMultiplier(combo) { return combo >= 10 ? 2.0 : combo >= 5 ? 1.5 : 1.0; }
+  function getComboMultiplier(combo, isFrenzy = false) { return isFrenzy ? 2.5 : combo >= 10 ? 2.0 : combo >= 5 ? 1.5 : 1.0; }
   function getGrowthValue(fish, stageId) { return fish.species === 'silver' ? (stageId >= 4 ? 1 : stageId === 3 ? 2 : fish.baseGrowth) : fish.baseGrowth; }
 
-  function grantGrowthAndScore(fish) {
-    const p = G.player, stage = STAGES[p.stageIdx];
-    G.combo = G.comboTimer > 0 ? G.combo + 1 : 1;
-    G.comboTimer = p.evoTier4 === 'tracker' ? 2.5 : 2.0;
-    if (G.combo > G.maxCombo) G.maxCombo = G.combo;
-    const mult = getComboMultiplier(G.combo), pts = Math.round(fish.baseGrowth * 10 * mult);
-    G.score += pts; G.eatScore += pts;
-    const gVal = getGrowthValue(fish, stage.id), prevStageIdx = p.stageIdx;
-    if (p.stageIdx < STAGES.length - 1) p.growth += gVal;
-
-    markCodex(fish.species, 'seen'); markCodex(fish.species, 'eaten');
-    if (fish.species === 'silver' && G.combo >= 5) markCodex('silver', 'special');
-    if (fish.species === 'puffer' && !fish.inflated) markCodex('puffer', 'special');
-    if (fish.species === 'golden') markCodex('golden', 'special');
-    if (fish.species === 'silverback') markCodex('silverback', 'special');
-    if (fish.species === 'reefshark') markCodex('reefshark', 'special');
-    if (fish.species === 'flying' && fish.aiState === 'pause') markCodex('flying', 'special');
-    if (fish.species === 'yellowtail') markCodex('yellowtail', 'special');
-    if (fish.species === 'purple') markCodex('purple', 'special');
-
-    spawnSplash(fish.x, fish.y, 68 + fish.len * 18, 'splash');
-    if (fish.isNemesis) {
-      G.nemesisEatenAt = G.elapsed; G.revengeBonus += 300; G.score += 300;
-      markCodex('barracuda', 'special');
-      addFloatText(fish.x, fish.y - 36, '+300', '#4ade80', 28);
-      showCallout('复仇达成', false, 2.8);
-      spawnBurst(fish.x, fish.y, '#4ade80', 24, 240); SFX.playEvolve();
-    } else {
-      addFloatText(fish.x, fish.y - 22, `+${pts}`, mult > 1 ? '#ffe866' : '#a5f3fc', mult > 1 ? 21 : 17);
-    }
-
-    if (!G.firstBiteDone) { G.firstBiteDone = true; G.hitstop = 0.055; } else if (fish.len >= 2.2) G.hitstop = 0.04;
-    p.mouthOpen = 1.0; SFX.playEat(G.combo, fish.len >= 2.2); spawnBurst(fish.x, fish.y, '#e0f7ff', 9, 140);
-
+  function checkPlayerStageUp() {
+    const p = G.player, prevStageIdx = p.stageIdx;
     while (p.stageIdx < STAGES.length - 1 && p.growth >= STAGES[p.stageIdx].next) {
       p.stageIdx++;
       const newStage = STAGES[p.stageIdx];
       if (newStage.id > G.highestStageRewarded) G.highestStageRewarded = newStage.id;
       p.evoGlow = 1.0;
-      if (p.hearts < p.maxHearts) { p.hearts++; addFloatText(p.x, p.y - 48, '+1', '#ff5c8a', 22); }
+      if (p.hearts < p.maxHearts) { p.hearts++; addFloatText(p.x, p.y - 48, '+1 HEART', '#ff5c8a', 20); }
       for (const cr of G.world.crevices) if (Math.abs(wrapDeltaX(cr.x, p.x)) < cr.w * 0.65 && Math.abs(p.y - cr.y) < cr.h * 0.65) p.creviceGrace = true;
-      SFX.playEvolve(); spawnSplash(p.x, p.y, 145, 'swirl'); spawnBurst(p.x, p.y, '#ffe866', 26, 230);
-      showCallout(`Lv.${newStage.id}  ${newStage.name.split(' · ')[1]}`, false, 2.2);
+      SFX.playEvolve(); triggerHaptic([20, 30, 40]);
+      spawnSplash(p.x, p.y, 145, 'swirl'); spawnBurst(p.x, p.y, '#ffe866', 28, 240);
+      showCallout(`LV.${newStage.id}  ${newStage.short.toUpperCase()}`, 'normal', 2.4);
 
       if (newStage.id === 5 && !G.bossSpawned) spawnBoss(G);
       if (newStage.id === 3 && !p.evoTier3) {
-        if (G.mode === 'daily') p.evoTier3 = EVO_TIER3[G.seed % EVO_TIER3.length].id;
+        if (G.mode === 'daily') { p.evoTier3 = EVO_TIER3[G.seed % EVO_TIER3.length].id; showCallout(`DAILY MORPH: ${EVO_TIER3.find(e => e.id === p.evoTier3).name.toUpperCase()}`, 'normal', 2.4); }
         else { openEvoModal(3); break; }
       } else if (newStage.id === 4 && !p.evoTier4) {
-        if (G.mode === 'daily') p.evoTier4 = EVO_TIER4[(G.seed >> 3) % EVO_TIER4.length].id;
+        if (G.mode === 'daily') { p.evoTier4 = EVO_TIER4[(G.seed >> 3) % EVO_TIER4.length].id; showCallout(`DAILY PERK: ${EVO_TIER4.find(e => e.id === p.evoTier4).name.toUpperCase()}`, 'normal', 2.4); }
         else { openEvoModal(4); break; }
       }
     }
     if (p.stageIdx !== prevStageIdx) renderAvatarCanvas();
   }
 
+  function advanceBounty(speciesId) {
+    if (!G || !G.activeBounty) return;
+    const b = G.activeBounty;
+    if (b.species === 'any' || b.species === speciesId) {
+      b.progress++;
+      if (b.progress >= b.target) {
+        G.score += b.rewardPts; G.eatScore += b.rewardPts; G.bonusShells += b.rewardShells;
+        addFloatText(G.player.x, G.player.y - 54, `BOUNTY +${b.rewardPts}`, '#4ade80', 22);
+        showCallout(`BOUNTY COMPLETE! +${b.rewardShells} SHELLS`, 'frenzy', 2.4);
+        SFX.playEvolve(); triggerHaptic([20, 25, 35]);
+        spawnBurst(G.player.x, G.player.y, '#4ade80', 24, 240);
+        G.activeBounty = null;
+      }
+    }
+  }
+
+  function grantGrowthAndScore(fish) {
+    const p = G.player, stage = STAGES[p.stageIdx];
+    G.combo = G.comboTimer > 0 ? G.combo + 1 : 1;
+    G.comboTimer = p.evoTier4 === 'tracker' ? 2.8 : 2.1;
+    if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+
+    // Trigger or extend Feeding Frenzy at 8+ combo!
+    if (G.combo === 8 && p.frenzyTimer <= 0) {
+      p.frenzyTimer = 6.0; p.dashCd = 0;
+      SFX.playFrenzy(); triggerHaptic([20, 25, 30]);
+      showCallout('FEEDING FRENZY! ×2.5', 'frenzy', 2.2);
+      spawnBurst(p.x, p.y, '#ffe866', 26, 250);
+    } else if (p.frenzyTimer > 0) {
+      p.frenzyTimer = Math.min(7.5, p.frenzyTimer + 0.35);
+    }
+
+    const isFrenzy = p.frenzyTimer > 0;
+    const mult = getComboMultiplier(G.combo, isFrenzy), pts = Math.round(fish.baseGrowth * 10 * mult);
+    G.score += pts; G.eatScore += pts;
+    const gVal = getGrowthValue(fish, stage.id);
+    if (p.stageIdx < STAGES.length - 1) p.growth += gVal;
+
+    markCodex(fish.species, 'seen'); markCodex(fish.species, 'eaten');
+    if (fish.species === 'silver' && G.combo >= 5) markCodex('silver', 'special');
+    if (fish.species === 'puffer' && !fish.inflated) markCodex('puffer', 'special');
+    if (fish.species === 'golden') { markCodex('golden', 'special'); G.bonusShells += 2; }
+    if (fish.species === 'silverback') markCodex('silverback', 'special');
+    if (fish.species === 'reefshark') markCodex('reefshark', 'special');
+    if (fish.species === 'flying' && fish.aiState === 'pause') markCodex('flying', 'special');
+    if (fish.species === 'yellowtail') markCodex('yellowtail', 'special');
+    if (fish.species === 'purple') markCodex('purple', 'special');
+
+    advanceBounty(fish.species);
+    spawnSplash(fish.x, fish.y, 68 + fish.len * 18, 'splash');
+    if (fish.isNemesis) {
+      G.nemesisEatenAt = G.elapsed; G.revengeBonus += 300; G.score += 300; G.bonusShells += 5;
+      markCodex('barracuda', 'special');
+      addFloatText(fish.x, fish.y - 36, 'REVENGE +300', '#4ade80', 26);
+      showCallout('NEMESIS DEVOURED!', 'frenzy', 2.8);
+      spawnBurst(fish.x, fish.y, '#4ade80', 26, 250); SFX.playEvolve(); triggerHaptic([25, 30, 45]);
+    } else {
+      addFloatText(fish.x, fish.y - 22, `+${pts}`, isFrenzy ? '#fef08a' : mult > 1 ? '#ffe866' : '#a5f3fc', isFrenzy ? 22 : mult > 1 ? 20 : 17);
+    }
+
+    if (!G.firstBiteDone) { G.firstBiteDone = true; G.hitstop = 0.05; } else if (fish.len >= 2.2) G.hitstop = 0.038;
+    p.mouthOpen = 1.0; SFX.playEat(G.combo, fish.len >= 2.2, isFrenzy);
+    triggerHaptic(fish.len >= 2.2 ? 18 : 8);
+    spawnBurst(fish.x, fish.y, isFrenzy ? '#fef08a' : '#e0f7ff', 9, 145);
+
+    checkPlayerStageUp();
+  }
+
+  function rewardCloseCall(fromX, fromY, isBoss = false) {
+    const p = G.player;
+    if (p.dodgeCd > 0 || p.invuln > 0) return;
+    p.dodgeCd = 1.8;
+    p.dashCd = Math.max(0, p.dashCd - 0.8);
+    const pts = isBoss ? 100 : 50;
+    G.score += pts; G.eatScore += pts; G.closeCalls++;
+    SFX.playCloseCall(); triggerHaptic(14);
+    addFloatText(p.x, p.y - 42, `CLOSE CALL +${pts}`, '#38f8ff', 20);
+    spawnBurst(p.x, p.y, '#38f8ff', 12, 180);
+  }
+
   function hurtPlayer(sourceName, tip, fromX, fromY, isBossDamage = false) {
     const p = G.player; if (p.invuln > 0 || appState !== 'playing') return;
     if (!isBossDamage && p.evoTier3 === 'spiny' && p.shieldCd <= 0) {
-      p.shieldCd = 35; p.invuln = 0.85;
+      p.shieldCd = 30; p.invuln = 0.9;
       const dx = wrapDeltaX(fromX, p.x), dy = p.y - fromY, dist = Math.hypot(dx, dy) || 1;
-      p.vx = (dx / dist) * 340; p.vy = (dy / dist) * 340;
-      SFX.playShieldBlock(); spawnBurst(p.x, p.y, '#ffe866', 18, 220);
+      p.vx = (dx / dist) * 350; p.vy = (dy / dist) * 350;
+      SFX.playShieldBlock(); triggerHaptic(22);
+      addFloatText(p.x, p.y - 36, 'SHIELD BLOCK!', '#ffe866', 20);
+      spawnBurst(p.x, p.y, '#ffe866', 18, 220);
       return;
     }
-    p.hearts--; p.invuln = 1.5; p.hitFlash = 0.25; G.combo = 0; G.comboTimer = 0;
+    p.hearts--; p.invuln = 1.6; p.hitFlash = 0.28; G.combo = 0; G.comboTimer = 0; p.frenzyTimer = 0;
     G.lastDamageSource = sourceName; G.lastDamageTip = tip;
     const dx = wrapDeltaX(fromX, p.x), dy = p.y - fromY, dist = Math.hypot(dx, dy) || 1;
     p.vx = (dx / dist) * 360; p.vy = (dy / dist) * 360;
     if (SAVE.settings.shake) G.cam.shake = 14;
-    SFX.playHurt(); spawnBurst(p.x, p.y, '#ff5c5c', 16, 200);
+    SFX.playHurt(); triggerHaptic([40, 30, 40]); spawnBurst(p.x, p.y, '#ff5c5c', 16, 200);
     if (p.hearts <= 0) { G.deathFreezeTimer = 0.7; G.pendingEndResult = { victory: false, reason: 'dead' }; }
   }
 
@@ -1562,58 +1991,103 @@
     if (state.bossSpawned) return;
     state.bossSpawned = true;
     const arena = state.world.bossArena;
-    state.boss = { x: arena.centerX + 260, y: arena.centerY, vx: 0, vy: 0, angle: Math.PI, plates: 3, state: 'patrol', stateTimer: 2.0, chargeAngle: Math.PI, chargeDistLeft: 0, anim: 0, drawX: 0 };
-    renderBossAvatarCanvas(); showCallout('深海霸主现身', true, 3.0); SFX.playWarning(0);
+    state.boss = { x: arena.centerX + 260, y: arena.centerY, vx: 0, vy: 0, angle: Math.PI, plates: 3, state: 'patrol', stateTimer: 2.0, chargeAngle: Math.PI, chargeDistLeft: 0, anim: 0, drawX: 0, dodgedThisCharge: false };
+    renderBossAvatarCanvas(); showCallout('ABYSSAL LEVIATHAN AWAKENS!', 'warn', 3.0); SFX.playWarning(0); triggerHaptic([35, 40, 50]);
   }
   function ensureNemesis(state) {
     if (state.nemesis || state.nemesisEatenAt !== null) return;
     const p = state.player, spawnX = wrapX(p.x + (Math.cos(p.angle) >= 0 ? 1 : -1) * (W * 0.78));
     const nem = makeFish('barracuda', spawnX, clamp(p.y - 90, 220, WORLD_H - 280), { isNemesis: true, homeX: spawnX, homeY: clamp(p.y, 260, WORLD_H - 300) });
     state.fishes.push(nem); state.nemesis = nem; state.nemesisMetAt = state.elapsed;
-    showCallout('天敌梭鱼出没', true, 2.5);
+    showCallout('SCARRED NEMESIS APPEARS!', 'warn', 2.5);
   }
 
   function updateTimedEvents(state, dt) {
     const t = state.elapsed;
+    if (state.activeBounty) {
+      state.activeBounty.timeLeft -= dt;
+      if (state.activeBounty.timeLeft <= 0) state.activeBounty = null;
+    }
     if (t >= 45 && !state.nemesis && state.nemesisEatenAt === null) ensureNemesis(state);
     if (t >= 240 && !state.bossSpawned) spawnBoss(state);
     if (state.mode === 'endless') {
       state.endlessCurrentTimer -= dt;
-      if (state.endlessCurrentTimer <= 0) { state.endlessCurrentTimer = 90; state.world.jetDir *= -1; state.world.currents[0].dirX = state.world.jetDir; showCallout('海流转向', false, 2.2); }
+      if (state.endlessCurrentTimer <= 0) { state.endlessCurrentTimer = 90; state.world.jetDir *= -1; state.world.currents[0].dirX = state.world.jetDir; showCallout('OCEAN CURRENT SHIFTED', 'normal', 2.2); }
       if (state.bossRespawnTimer > 0) { state.bossRespawnTimer -= dt; if (state.bossRespawnTimer <= 0) { state.bossSpawned = false; spawnBoss(state); } }
     }
     const schedule = [
-      { id: 'silver_tide', at: 35,  title: '银鱼潮',   kind: 'silver' },
-      { id: 'golden_run',  at: 100, title: '金鳞迁徙', kind: 'golden' },
-      { id: 'mid_special', at: 160, title: '',         kind: 'mid' },
-      { id: 'pearl_bloom', at: 210, title: '珍珠盛开', kind: 'pearl' },
-      { id: 'final_surge', at: 300, title: '最后鱼潮', kind: 'surge' }
+      { id: 'silver_tide', at: 35,  title: 'SILVERFISH TIDE!',    kind: 'silver' },
+      { id: 'golden_run',  at: 100, title: 'GOLDEN MIGRATION!',   kind: 'golden' },
+      { id: 'mid_special', at: 160, title: '',                    kind: 'mid' },
+      { id: 'pearl_bloom', at: 210, title: 'PEARL CLAMS BLOOMING',kind: 'pearl' },
+      { id: 'final_surge', at: 300, title: 'FINAL FEEDING SURGE!',kind: 'surge' }
     ];
     for (const ev of schedule) {
       if (t >= ev.at && !state.eventsTriggered[ev.id]) {
         state.eventsTriggered[ev.id] = true;
         if (state.player.inBossArena) continue;
         if (ev.kind === 'silver') {
-          showCallout(ev.title, false, 2.5);
+          showCallout(ev.title, 'normal', 2.5);
+          state.activeBounty = { label: 'Tide Bounty: Eat Silverfish', species: 'silver', progress: 0, target: 6, timeLeft: 28, rewardPts: 200, rewardShells: 5 };
           const dir = state.rng() < 0.5 ? 1 : -1;
-          for (let k = 0; k < 3; k++) spawnSchool(state, 'silver', state.player.x + dir * (480 + k * 210), clamp(state.player.y + (k - 1) * 120, 200, WORLD_H - 260), 7, 90);
+          for (let k = 0; k < 3; k++) spawnSchool(state, 'silver', state.player.x + dir * (460 + k * 210), clamp(state.player.y + (k - 1) * 120, 200, WORLD_H - 260), 7, 90);
         } else if (ev.kind === 'golden') {
-          showCallout(ev.title, false, 2.6);
-          for (let k = 0; k < 4; k++) state.fishes.push(makeFish('golden', state.player.x + 520 + k * 240, 0.7 * H + k * 140, { angle: 0, aiState: 'flee_current' }));
+          showCallout(ev.title, 'frenzy', 2.6);
+          state.activeBounty = { label: 'Gold Rush: Catch Golden Koi', species: 'golden', progress: 0, target: 1, timeLeft: 32, rewardPts: 250, rewardShells: 6 };
+          for (let k = 0; k < 4; k++) state.fishes.push(makeFish('golden', state.player.x + 500 + k * 230, 0.7 * H + k * 140, { angle: 0, aiState: 'flee_current' }));
         } else if (ev.kind === 'mid') {
           if (state.rng() < 0.5) {
-            showCallout('鲸群过境', false, 2.6);
+            showCallout('WHALE POD PASSING', 'normal', 2.6);
             state.whales.push({ x: wrapX(state.player.x - W * 1.1), y: 1.5 * H, dir: 1, life: 20 });
             state.whales.push({ x: wrapX(state.player.x - W * 1.45), y: 1.9 * H, dir: 1, life: 20 });
           } else {
-            showCallout('深海墨潮', true, 2.5);
+            showCallout('ABYSSAL INK TIDE', 'warn', 2.5);
             for (let k = 0; k < 3; k++) state.inkClouds.push({ x: wrapX(state.player.x + (k - 1) * 380), y: clamp(state.player.y + (k - 1) * 90, 260, WORLD_H - 260), r: 210, life: 16 });
           }
         } else if (ev.kind === 'pearl') {
-          showCallout(ev.title, false, 2.5); state.world.clams.forEach(c => { c.cooldown = 0; });
+          showCallout(ev.title, 'normal', 2.5); state.world.clams.forEach(c => { c.cooldown = 0; });
         } else if (ev.kind === 'surge') {
-          showCallout(ev.title, true, 2.8);
+          showCallout(ev.title, 'warn', 2.8);
+          state.activeBounty = { label: 'Final Surge: Devour 8 Fish', species: 'any', progress: 0, target: 8, timeLeft: 35, rewardPts: 300, rewardShells: 6 };
           spawnSchool(state, 'purple', 12.8 * W, 1.5 * H, 6, 150); spawnSchool(state, 'flying', 13.2 * W, 0.7 * H, 5, 140); state.fishes.push(makeFish('golden', 13.5 * W, 1.8 * H));
+        }
+      }
+    }
+  }
+
+  function updatePickups(state, dt) {
+    const p = state.player, pRadius = lenToPx(STAGES[p.stageIdx].len) * 0.36;
+    state.pickupSpawnTimer -= dt;
+    if (state.pickupSpawnTimer <= 0 && state.pickups.length < 7) {
+      state.pickupSpawnTimer = 15 + state.rng() * 8;
+      const kinds = ['magnet', 'surge', 'shell', 'shell'];
+      const kind = kinds[Math.floor(state.rng() * kinds.length)];
+      const aheadX = wrapX(p.x + (Math.cos(p.angle) >= 0 ? 1 : -1) * (state.cam.w * (0.65 + state.rng() * 0.55)));
+      const aheadY = clamp(p.y + (state.rng() - 0.5) * 380, 180, WORLD_H - 260);
+      spawnOceanPickup(state, kind, aheadX, aheadY);
+    }
+
+    for (let i = state.pickups.length - 1; i >= 0; i--) {
+      const pk = state.pickups[i];
+      pk.anim += dt; pk.life -= dt;
+      pk.y = pk.baseY + Math.sin(pk.anim * 2.8) * 14;
+      if (pk.life <= 0) { state.pickups.splice(i, 1); continue; }
+      const dSq = wrapDistSq(p.x, p.y, pk.x, pk.y);
+      if (dSq < (pRadius + 38) ** 2) {
+        state.pickups.splice(i, 1);
+        SFX.playHeal(); triggerHaptic(18);
+        if (pk.kind === 'magnet') {
+          p.magnetTimer = 7.0; G.score += 80; G.eatScore += 80;
+          addFloatText(pk.x, pk.y - 24, 'PREY MAGNET!', '#38f8ff', 22);
+          spawnBurst(pk.x, pk.y, '#38f8ff', 18, 190);
+        } else if (pk.kind === 'surge') {
+          p.surgeTimer = 6.0; p.dashCd = 0; G.score += 80; G.eatScore += 80;
+          addFloatText(pk.x, pk.y - 24, 'TURBO SURGE!', '#a78bfa', 22);
+          spawnBurst(pk.x, pk.y, '#a78bfa', 18, 200);
+        } else {
+          G.bonusShells += 5; G.score += 120; G.eatScore += 120;
+          addFloatText(pk.x, pk.y - 24, '+5 SHELLS!', '#ffe866', 22);
+          spawnBurst(pk.x, pk.y, '#ffe866', 18, 190);
         }
       }
     }
@@ -1635,7 +2109,7 @@
       }
     } else state.noEdibleTimer = 0;
 
-    if (state.fishes.length < 75) {
+    if (state.fishes.length < 78) {
       const rx = state.rng() * WORLD_W;
       if (Math.abs(wrapDeltaX(p.x, rx)) > state.cam.w * 0.85) {
         const z = getZoneAt(rx).id;
@@ -1656,6 +2130,10 @@
     if (p.evoGlow > 0) p.evoGlow = Math.max(0, p.evoGlow - dt * 1.4);
     if (p.mouthOpen > 0) p.mouthOpen = Math.max(0, p.mouthOpen - dt * 3.8);
     if (p.releaseTimer > 0) p.releaseTimer = Math.max(0, p.releaseTimer - dt);
+    if (p.frenzyTimer > 0) p.frenzyTimer = Math.max(0, p.frenzyTimer - dt);
+    if (p.magnetTimer > 0) p.magnetTimer = Math.max(0, p.magnetTimer - dt);
+    if (p.surgeTimer > 0) p.surgeTimer = Math.max(0, p.surgeTimer - dt);
+    if (p.dodgeCd > 0) p.dodgeCd = Math.max(0, p.dodgeCd - dt);
 
     let ix = 0, iy = 0, throttle = 0;
     if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
@@ -1663,13 +2141,13 @@
     if (keys['ArrowUp'] || keys['KeyW']) iy -= 1;
     if (keys['ArrowDown'] || keys['KeyS']) iy += 1;
     if (ix !== 0 || iy !== 0) { const m = Math.hypot(ix, iy); ix /= m; iy /= m; throttle = 1.0; }
-    else if (joy.active) { const m = Math.hypot(joy.vecX, joy.vecY); if (m > 0.12) { throttle = clamp((m - 0.12) / (0.80 - 0.12), 0, 1); ix = joy.vecX / m; iy = joy.vecY / m; } }
+    else if (joy.active) { const m = Math.hypot(joy.vecX, joy.vecY); if (m > 0.1) { throttle = clamp((m - 0.1) / 0.72, 0, 1); ix = joy.vecX / m; iy = joy.vecY / m; } }
 
     if (throttle > 0.05) {
       state.hasMoved = true; state.idleHintTimer = 0; p.wasMoving = true;
       const diff = angleDiff(p.angle, Math.atan2(iy, ix));
       let turnRate = (stage.turnDeg * Math.PI) / 180;
-      if (p.evoTier4 === 'sharpturn' && (p.releaseTimer > 0 || Math.abs(diff) > Math.PI * 0.65)) turnRate *= 2.0;
+      if (p.evoTier4 === 'sharpturn' && (p.releaseTimer > 0 || Math.abs(diff) > Math.PI * 0.6)) turnRate *= 2.0;
       p.angle += clamp(diff, -turnRate * dt, turnRate * dt);
     } else {
       if (p.wasMoving) { p.wasMoving = false; p.releaseTimer = 0.4; }
@@ -1684,11 +2162,11 @@
         currentPushX = cur.dirX * 36;
       }
     }
-    let speedMult = currentMult * (p.slowTimer > 0 ? 0.65 : 1.0);
-    if (p.dashTimer > 0) { p.dashTimer = Math.max(0, p.dashTimer - dt); speedMult *= 2.2; throttle = 1.0; }
+    let speedMult = currentMult * (p.slowTimer > 0 ? 0.65 : 1.0) * (p.frenzyTimer > 0 ? 1.25 : 1.0) * (p.surgeTimer > 0 ? 1.28 : 1.0);
+    if (p.dashTimer > 0) { p.dashTimer = Math.max(0, p.dashTimer - dt); speedMult *= (p.evoTier3 === 'streamline' ? 2.35 : 2.2); throttle = 1.0; }
 
     const desiredSpeed = stage.speed * throttle * speedMult;
-    if (throttle > 0.05) { const accel = Math.min(1, dt * 11); p.vx = lerp(p.vx, Math.cos(p.angle) * desiredSpeed + currentPushX, accel); p.vy = lerp(p.vy, Math.sin(p.angle) * desiredSpeed, accel); }
+    if (throttle > 0.05) { const accel = Math.min(1, dt * 11.5); p.vx = lerp(p.vx, Math.cos(p.angle) * desiredSpeed + currentPushX, accel); p.vy = lerp(p.vy, Math.sin(p.angle) * desiredSpeed, accel); }
     else { const decel = Math.exp(-dt * 14); p.vx = p.vx * decel + currentPushX * (1 - decel) * 0.4; p.vy *= decel; }
 
     for (const w of state.whales) if (Math.abs(wrapDeltaX(w.x, p.x)) < 320 && Math.abs(p.y - w.y) < 260) { p.vy -= 95 * dt; p.vx += w.dir * 80 * dt; }
@@ -1700,14 +2178,11 @@
     if (p.y > floorLimit) { p.y = floorLimit; if (p.vy > 0) p.vy = 0; }
 
     for (const obs of [...state.world.obstacles, ...state.world.bossPillars]) {
-      // For grounded rock spires and boss pillars, also keep player from clipping through the stone shaft below obs.y
       const isColumn = obs.kind === 'spire' || obs.baseY !== undefined && obs.kind !== 'mound';
       if (isColumn && p.y > obs.y) {
         const halfCol = obs.r * 0.85 + pRadius * 0.75;
         const dx = wrapDeltaX(obs.x, p.x);
-        if (Math.abs(dx) < halfCol) {
-          p.x = wrapX(obs.x + (dx >= 0 ? halfCol : -halfCol));
-        }
+        if (Math.abs(dx) < halfCol) p.x = wrapX(obs.x + (dx >= 0 ? halfCol : -halfCol));
       } else {
         const dx = wrapDeltaX(obs.x, p.x), dy = p.y - obs.y, minD = obs.r + pRadius * 0.82, distSq = dx * dx + dy * dy;
         if (distSq < minD * minD && distSq > 0.001) { const dist = Math.sqrt(distSq); p.x = wrapX(obs.x + (dx / dist) * minD); p.y = obs.y + (dy / dist) * minD; }
@@ -1723,31 +2198,46 @@
 
     const spd = Math.hypot(p.vx, p.vy);
     p.swimPhase += dt * (5.5 + spd * 0.032);
-    if (spd > 65 && Math.random() < (p.dashTimer > 0 ? 0.72 : 0.24)) {
+    if (spd > 65 && Math.random() < (p.dashTimer > 0 || p.frenzyTimer > 0 ? 0.72 : 0.24)) {
       const trail = COSMETICS.find(c => c.id === SAVE.equippedTrail) || COSMETICS[0];
       state.particles.push({
         x: wrapX(p.x - Math.cos(p.angle) * lenToPx(stage.len) * 0.55), y: p.y - Math.sin(p.angle) * lenToPx(stage.len) * 0.45 + (Math.random() - 0.5) * 16,
         vx: -p.vx * 0.14 + (Math.random() - 0.5) * 20, vy: -28 - Math.random() * 26,
         r: p.dashTimer > 0 ? 10 + Math.random() * 6 : 6 + Math.random() * 5,
-        color: trail.colors[Math.random() < 0.5 ? 0 : 1], life: 0.48 + Math.random() * 0.35, maxLife: 0.85,
-        kind: SAVE.equippedTrail === 'trail_bubble' ? 'spriteBubble' : 'bubble'
+        color: p.frenzyTimer > 0 ? '#fef08a' : trail.colors[Math.random() < 0.5 ? 0 : 1],
+        life: 0.48 + Math.random() * 0.35, maxLife: 0.85,
+        kind: (SAVE.equippedTrail === 'trail_bubble' && p.frenzyTimer <= 0) ? 'spriteBubble' : 'bubble'
       });
     }
 
     const zone = getZoneAt(p.x);
-    if (zone.id !== state.lastZoneId) { state.lastZoneId = zone.id; showCallout(zone.name, false, 2.2); }
+    if (zone.id !== state.lastZoneId) { state.lastZoneId = zone.id; showCallout(zone.name.toUpperCase(), 'normal', 2.2); }
     for (const lm of state.world.landmarks) if (!lm.discovered && wrapDistSq(p.x, p.y, lm.x, lm.y) < 520 * 520) lm.discovered = true;
 
+    // Revamped Pearl Clams: Rewarding at EVERY stage!
     for (const clam of state.world.clams) {
       if (clam.cooldown > 0) clam.cooldown = Math.max(0, clam.cooldown - dt);
-      if (clam.cooldown <= 0 && stage.id >= 5 && p.hearts < p.maxHearts && wrapDistSq(p.x, p.y, clam.x, clam.y) < (pRadius + 64) ** 2) {
-        p.hearts++; clam.cooldown = 45; SFX.playHeal(); spawnBurst(clam.x, clam.y - 20, '#ffe866', 20, 180); addFloatText(clam.x, clam.y - 45, '+1', '#ff5c8a', 24);
+      if (clam.cooldown <= 0 && wrapDistSq(p.x, p.y, clam.x, clam.y) < (pRadius + 68) ** 2) {
+        clam.cooldown = 40; SFX.playHeal(); triggerHaptic([18, 22, 28]);
+        spawnBurst(clam.x, clam.y - 20, '#ffe866', 24, 195);
+        if (p.hearts < p.maxHearts) {
+          p.hearts++; G.score += 100; G.eatScore += 100; G.bonusShells += 2;
+          addFloatText(clam.x, clam.y - 46, '+1 HEART!', '#ff5c8a', 24);
+        } else {
+          if (p.stageIdx < STAGES.length - 1) p.growth += 25;
+          p.surgeTimer = Math.max(p.surgeTimer, 5.0);
+          G.score += 150; G.eatScore += 150; G.bonusShells += 3;
+          addFloatText(clam.x, clam.y - 46, 'PEARL +25 XP!', '#ffe866', 24);
+          checkPlayerStageUp();
+        }
       }
     }
 
     const arena = state.world.bossArena, insideArenaBounds = p.x >= arena.minX && p.x <= arena.maxX;
-    if (state.boss && stage.id >= 5 && insideArenaBounds && !p.inBossArena) { p.inBossArena = true; markCodex('boss', 'seen'); showCallout('深海霸主', true, 2.4); }
-    else if (p.inBossArena && !insideArenaBounds) {
+    if (state.boss && stage.id >= 5 && insideArenaBounds && !p.inBossArena) {
+      p.inBossArena = true; markCodex('boss', 'seen');
+      showCallout('LURE LEVIATHAN INTO PILLARS!', 'warn', 3.0);
+    } else if (p.inBossArena && !insideArenaBounds) {
       p.inBossArena = false;
       if (state.boss) { if (state.boss.state === 'core_exposed') state.boss.plates = 1; state.boss.state = 'patrol'; state.boss.stateTimer = 2.0; }
     }
@@ -1755,9 +2245,14 @@
 
   function updateFishesAndCollisions(state, dt) {
     const p = state.player, pStage = STAGES[p.stageIdx], pLen = pStage.len, pPx = lenToPx(pLen), pBodyR = pPx * 0.34;
-    const mouthOffset = pPx * 0.44, mouthR = pPx * 0.25 * (p.evoTier3 === 'widejaw' ? 1.35 : 1.0);
+    const dashBiteMul = p.dashTimer > 0 ? 1.15 : 1.0;
+    const frenzyBiteMul = p.frenzyTimer > 0 ? 1.15 : 1.0;
+    const mouthOffset = pPx * 0.44, mouthR = pPx * 0.25 * (p.evoTier3 === 'widejaw' ? 1.35 : 1.0) * dashBiteMul * frenzyBiteMul;
     const mX0 = wrapX(p.prevX + Math.cos(p.angle) * mouthOffset), mY0 = p.prevY + Math.sin(p.angle) * mouthOffset;
     const mX1 = wrapX(p.x + Math.cos(p.angle) * mouthOffset), mY1 = p.y + Math.sin(p.angle) * mouthOffset;
+
+    const suctionRange = p.magnetTimer > 0 ? 310 : p.frenzyTimer > 0 ? 225 : (p.evoTier3 === 'widejaw' ? 165 : 0);
+    const suctionPull = p.magnetTimer > 0 ? 340 : p.frenzyTimer > 0 ? 210 : 120;
 
     let playerInInk = false;
     for (const ink of state.inkClouds) if (wrapDistSq(p.x, p.y, ink.x, ink.y) < ink.r * ink.r) { playerInInk = true; break; }
@@ -1802,7 +2297,7 @@
         else if (f.state === 'lunge') {
           f.extendPx = lerp(f.extendPx, 0.48 * W, dt * 9);
           const headX = wrapX(f.x + f.dir * f.extendPx);
-          if (wrapDistSq(headX, f.y, p.x, p.y) < (46 + pBodyR) ** 2) hurtPlayer('深海巨怪', '洞穴红眼亮起后会猛冲，提前绕开洞口', headX, f.y, false);
+          if (wrapDistSq(headX, f.y, p.x, p.y) < (46 + pBodyR) ** 2) hurtPlayer('Abyssal Angler', 'Red eyes in caves signal an ambush — steer clear of the opening!', headX, f.y, false);
           if (f.aiTimer <= 0) { f.state = 'retract'; f.aiTimer = 2.6; if (distToP < 480 && p.invuln <= 0) markCodex('eel', 'special'); }
         } else { f.extendPx = lerp(f.extendPx, 0, dt * 4.5); if (f.aiTimer <= 0) { f.state = 'idle'; f.aiTimer = 1.5; } }
         continue;
@@ -1821,12 +2316,16 @@
 
       if (f.species === 'flying') { f.aiTimer -= dt; if (f.aiTimer <= 0) { f.aiState = f.aiState === 'burst' ? 'pause' : 'burst'; f.aiTimer = f.aiState === 'burst' ? 1.0 : 1.1; } speed = f.aiState === 'burst' ? 240 : 42; }
       else if ((f.species === 'barracuda' || f.species === 'silverback') && isPredatorToPlayer && canChaseNow) {
-        if (f.aiState === 'windup') { f.aiTimer -= dt; f.angle = Math.atan2(dyToP, dxToP); f.mouthOpen = 0.85; speed = 25; if (f.aiTimer <= 0) { f.aiState = 'lunge'; f.aiTimer = 0.65; } }
-        else if (f.aiState === 'lunge') { f.aiTimer -= dt; f.mouthOpen = 1.0; speed = 415; if (f.aiTimer <= 0) { f.aiState = 'recover'; f.aiTimer = 1.0; } }
+        if (f.aiState === 'windup') { f.aiTimer -= dt; f.angle = Math.atan2(dyToP, dxToP); f.mouthOpen = 0.85; speed = 25; if (f.aiTimer <= 0) { f.aiState = 'lunge'; f.aiTimer = 0.65; f.dodgedByPlayer = false; } }
+        else if (f.aiState === 'lunge') {
+          f.aiTimer -= dt; f.mouthOpen = 1.0; speed = 415;
+          if (!f.dodgedByPlayer && p.dashTimer > 0 && distToP < 195 && distToP > pBodyR + 55) { f.dodgedByPlayer = true; rewardCloseCall(f.x, f.y, false); }
+          if (f.aiTimer <= 0) { f.aiState = 'recover'; f.aiTimer = 1.0; }
+        }
         else if (f.aiState === 'recover') { f.aiTimer -= dt; speed = 35; if (f.aiTimer <= 0) f.aiState = 'patrol'; }
         else if (distToP < 0.45 * W && (activeChasers < 2 || f.isNemesis)) {
           if (!state.nemesis && state.nemesisEatenAt === null && f.species === 'barracuda') { f.isNemesis = true; state.nemesis = f; state.nemesisMetAt = state.elapsed; }
-          if (!state.firstPredatorTipShown) { state.firstPredatorTipShown = true; state.slowMo = 0.5; showGestureCue('向上躲开', 2.0); }
+          if (!state.firstPredatorTipShown) { state.firstPredatorTipShown = true; state.slowMo = 0.5; showGestureCue('SWERVE OR DASH TO DODGE!', 2.2); }
           f.aiState = 'windup'; f.aiTimer = 0.7; activeChasers++; SFX.playWarning(clamp(dxToP / 450, -1, 1));
         }
       } else if (f.species === 'reefshark' && isPredatorToPlayer && canChaseNow) {
@@ -1850,10 +2349,18 @@
       }
 
       f.vx = Math.cos(f.angle) * speed; f.vy = Math.sin(f.angle) * speed;
+
+      // Gentle prey magnetism during Magnet orb, Feeding Frenzy, or Wide Jaw!
+      if (suctionRange > 0 && f.edible && isPreyToPlayer && !(f.species === 'puffer' && f.inflated) && distToP < suctionRange && distToP > 10) {
+        const pull = suctionPull * (1 - distToP / suctionRange);
+        f.vx += (dxToP / distToP) * pull;
+        f.vy += (dyToP / distToP) * pull;
+      }
+
       f.x = wrapX(f.x + f.vx * dt); f.y = clamp(f.y + f.vy * dt, 90, getSeafloorY(f.x) - 36);
 
       const fPx = lenToPx(f.len), fBodyR = fPx * (f.species === 'puffer' && f.inflated ? 0.48 : 0.34);
-      if (f.species === 'puffer' && f.inflated) { if (wrapDistSq(p.x, p.y, f.x, f.y) < (pBodyR + fBodyR) ** 2) hurtPlayer('河豚', '河豚鼓起有刺会伤人，等泄气后再吃', f.x, f.y, false); continue; }
+      if (f.species === 'puffer' && f.inflated) { if (wrapDistSq(p.x, p.y, f.x, f.y) < (pBodyR + fBodyR) ** 2) hurtPlayer('Pufferfish', 'Pufferfish spikes hurt when inflated — wait 3s for them to deflate!', f.x, f.y, false); continue; }
       if (f.edible && pLen >= 1.2 * f.len) {
         let eaten = false;
         for (let s = 0; s <= 2; s++) { const sx = wrapX(mX0 + wrapDeltaX(mX0, mX1) * (s / 2)), sy = lerp(mY0, mY1, s / 2); if (wrapDistSq(sx, sy, f.x, f.y) <= (mouthR + fBodyR * 0.92) ** 2) { eaten = true; break; } }
@@ -1862,7 +2369,7 @@
       if (f.len >= 1.2 * pLen) {
         const predMouthX = wrapX(f.x + Math.cos(f.angle) * fPx * 0.42), predMouthY = f.y + Math.sin(f.angle) * fPx * 0.42;
         if (wrapDistSq(predMouthX, predMouthY, p.x, p.y) <= (fPx * 0.24 + pBodyR * 0.85) ** 2) {
-          hurtPlayer(SPECIES[f.species].name, (f.species === 'barracuda' || f.species === 'silverback') ? '梭鱼直冲前会蓄力，向上下躲开' : '遇到红三角天敌，冲刺绕开', f.x, f.y, false);
+          hurtPlayer(SPECIES[f.species].name, (f.species === 'barracuda' || f.species === 'silverback') ? 'Barracudas wind up before lunging — swerve up or down and Dash!' : 'Watch for orange warning icons and use Dash to evade larger predators!', f.x, f.y, false);
         }
         continue;
       }
@@ -1891,10 +2398,10 @@
       boss.angle += clamp(angleDiff(boss.angle, Math.atan2(dyToP, dxToP)), -dt * 2.0, dt * 2.0);
       boss.x = clamp(wrapX(boss.x + Math.cos(boss.angle) * 110 * dt), arena.minX + 180, arena.maxX - 180);
       boss.y = clamp(boss.y + Math.sin(boss.angle) * 110 * dt, 240, WORLD_H - 240);
-      if (boss.stateTimer <= 0) { boss.state = 'lockon'; boss.stateTimer = boss.plates <= 1 ? 1.0 : 1.2; boss.chargeAngle = Math.atan2(dyToP, dxToP); SFX.playWarning(clamp(dxToP / 600, -1, 1)); }
+      if (boss.stateTimer <= 0) { boss.state = 'lockon'; boss.stateTimer = boss.plates <= 1 ? 1.0 : 1.25; boss.chargeAngle = Math.atan2(dyToP, dxToP); SFX.playWarning(clamp(dxToP / 600, -1, 1)); }
     } else if (boss.state === 'lockon') {
       if (boss.stateTimer > 0.4) { boss.chargeAngle += clamp(angleDiff(boss.chargeAngle, Math.atan2(dyToP, dxToP)), -dt * 4.5, dt * 4.5); boss.angle = boss.chargeAngle; }
-      if (boss.stateTimer <= 0) { boss.state = 'charge'; boss.chargeDistLeft = 0.85 * W; SFX.playDash(); }
+      if (boss.stateTimer <= 0) { boss.state = 'charge'; boss.chargeDistLeft = 0.85 * W; boss.dodgedThisCharge = false; SFX.playDash(); }
     } else if (boss.state === 'charge') {
       const step = Math.min(boss.chargeDistLeft, 790 * dt);
       boss.x = wrapX(boss.x + Math.cos(boss.chargeAngle) * step); boss.y = clamp(boss.y + Math.sin(boss.chargeAngle) * step, 170, WORLD_H - 170);
@@ -1904,35 +2411,39 @@
       for (const pil of state.world.bossPillars) {
         if (wrapDistSq(boss.x, boss.y, pil.x, pil.y) < (pil.r + 115) ** 2) {
           hitPillar = true; pil.hitFlash = 1.0; boss.plates--; state.bossPlatesBroken++;
-          SFX.playArmorBreak(); if (SAVE.settings.shake) state.cam.shake = 22;
-          spawnSplash(pil.x, pil.y, 170, 'swirl'); spawnBurst(pil.x, pil.y, '#ffe866', 34, 320);
-          if (boss.plates <= 0) { boss.state = 'core_exposed'; boss.stateTimer = 8.0; showCallout('核心暴露', false, 2.5); }
-          else { boss.state = 'stunned'; boss.stateTimer = 2.0; }
+          SFX.playArmorBreak(); triggerHaptic([35, 30, 50]); if (SAVE.settings.shake) state.cam.shake = 22;
+          spawnSplash(pil.x, pil.y, 170, 'swirl'); spawnBurst(pil.x, pil.y, '#ffe866', 36, 320);
+          if (boss.plates <= 0) { boss.state = 'core_exposed'; boss.stateTimer = 8.5; showCallout('ARMOR SHATTERED! DEVOUR THE CORE!', 'frenzy', 2.8); }
+          else { boss.state = 'stunned'; boss.stateTimer = 2.0; showCallout(`ARMOR BROKEN! ${boss.plates} LEFT`, 'normal', 2.0); }
           break;
         }
       }
-      if (!hitPillar && distToP < 135 + lenToPx(pStage.len) * 0.3) hurtPlayer('深海霸主', '游至石柱前在最后 0.4 秒闪开，诱使霸主撞柱破甲', boss.x, boss.y, true);
+      if (!hitPillar && !boss.dodgedThisCharge && p.dashTimer > 0 && distToP < 280 && distToP > 135 + lenToPx(pStage.len) * 0.35) {
+        boss.dodgedThisCharge = true; rewardCloseCall(boss.x, boss.y, true);
+      }
+      if (!hitPillar && distToP < 135 + lenToPx(pStage.len) * 0.3) hurtPlayer('Abyssal Leviathan', 'Swim in front of a stone pillar and Dash aside at the last 0.4s so the Leviathan smashes it!', boss.x, boss.y, true);
       if (!hitPillar && boss.chargeDistLeft <= 0) { boss.state = 'rest'; boss.stateTimer = 3.0; }
     } else if (boss.state === 'stunned') { if (boss.stateTimer <= 0) { boss.state = 'rest'; boss.stateTimer = 1.6; } }
     else if (boss.state === 'core_exposed') {
       boss.x = wrapX(boss.x + Math.cos(boss.anim * 2) * 35 * dt); boss.y = clamp(boss.y + Math.sin(boss.anim * 2.6) * 35 * dt, 260, WORLD_H - 260);
       const mouthX = wrapX(p.x + Math.cos(p.angle) * lenToPx(pStage.len) * 0.46), mouthY = p.y + Math.sin(p.angle) * lenToPx(pStage.len) * 0.46;
-      if (wrapDistSq(mouthX, mouthY, boss.x, boss.y) < (lenToPx(4.0) * 0.42 + lenToPx(pStage.len) * 0.28) ** 2) {
+      if (wrapDistSq(mouthX, mouthY, boss.x, boss.y) < (lenToPx(4.0) * 0.45 + lenToPx(pStage.len) * 0.3) ** 2) {
         state.bossKilledAt = state.elapsed; markCodex('boss', 'eaten'); markCodex('boss', 'special');
-        SFX.playVictory(); spawnBurst(boss.x, boss.y, '#ffe866', 50, 380); spawnBurst(boss.x, boss.y, '#38f8ff', 35, 300);
+        SFX.playVictory(); triggerHaptic([40, 40, 60, 40, 80]);
+        spawnBurst(boss.x, boss.y, '#ffe866', 50, 380); spawnBurst(boss.x, boss.y, '#38f8ff', 35, 300);
         state.boss = null; p.inBossArena = false;
-        if (state.mode === 'endless') { state.score += 1500; state.bossRespawnTimer = 120; showCallout('霸主吞噬 +1500', false, 3.0); }
+        if (state.mode === 'endless') { state.score += 1500; state.eatScore += 1500; state.bonusShells += 15; state.bossRespawnTimer = 120; showCallout('LEVIATHAN DEVOURED! +1500', 'frenzy', 3.0); }
         else finishRun({ victory: true, reason: 'boss_swallowed' });
         return;
       }
-      if (boss.stateTimer <= 0) { boss.plates = 1; boss.state = 'rest'; boss.stateTimer = 2.5; }
+      if (boss.stateTimer <= 0) { boss.plates = 1; boss.state = 'rest'; boss.stateTimer = 2.5; showCallout('CORE REFORMED — 1 PLATE LEFT!', 'warn', 2.2); }
     }
   }
 
   function updateEffects(state, dt) {
     for (let i = state.particles.length - 1; i >= 0; i--) { const pt = state.particles[i]; pt.life -= dt; if (pt.life <= 0) { state.particles.splice(i, 1); continue; } pt.x = wrapX(pt.x + pt.vx * dt); pt.y += pt.vy * dt; pt.vx *= 0.96; }
     for (let i = state.splashes.length - 1; i >= 0; i--) { state.splashes[i].life -= dt; if (state.splashes[i].life <= 0) state.splashes.splice(i, 1); }
-    for (let i = state.floatTexts.length - 1; i >= 0; i--) { const ft = state.floatTexts[i]; ft.life -= dt; if (ft.life <= 0) { state.floatTexts.splice(i, 1); continue; } ft.y -= 46 * dt; }
+    for (let i = state.floatTexts.length - 1; i >= 0; i--) { const ft = state.floatTexts[i]; ft.life -= dt; if (ft.life <= 0) { state.floatTexts.splice(i, 1); continue; } ft.y -= 48 * dt; }
     for (let i = state.inkClouds.length - 1; i >= 0; i--) { state.inkClouds[i].life -= dt; if (state.inkClouds[i].life <= 0) state.inkClouds.splice(i, 1); }
     for (let i = state.whales.length - 1; i >= 0; i--) { const w = state.whales[i]; w.life -= dt; w.x = wrapX(w.x + w.dir * 135 * dt); if (w.life <= 0) state.whales.splice(i, 1); }
   }
@@ -1940,10 +2451,12 @@
   function updateCamera(state, dt) {
     const p = state.player, stage = STAGES[p.stageIdx];
     state.cam.w = lerp(state.cam.w, p.inBossArena ? 2.4 * W : stage.camW, dt * 2.4);
-    state.cam.leadX = lerp(state.cam.leadX, Math.cos(p.angle) * state.cam.w * 0.15, dt * 3.0);
-    state.cam.leadY = lerp(state.cam.leadY, Math.sin(p.angle) * (state.cam.w * (viewH / viewW)) * 0.12, dt * 3.0);
+    const scale = getCameraScale(state.cam.w);
+    const visW = viewW / scale, visH = viewH / scale;
+    state.cam.leadX = lerp(state.cam.leadX, Math.cos(p.angle) * visW * 0.14, dt * 3.0);
+    state.cam.leadY = lerp(state.cam.leadY, Math.sin(p.angle) * visH * 0.12, dt * 3.0);
     state.cam.x = wrapX(state.cam.x + wrapDeltaX(state.cam.x, wrapX(p.x + state.cam.leadX)) * Math.min(1, dt * 6.5));
-    const camH = state.cam.w * (viewH / viewW), minY = Math.min(WORLD_H * 0.5, camH * 0.5), maxY = Math.max(WORLD_H * 0.5, WORLD_H - camH * 0.5);
+    const minY = Math.min(WORLD_H * 0.5, visH * 0.5), maxY = Math.max(WORLD_H * 0.5, WORLD_H - visH * 0.5);
     state.cam.y = lerp(state.cam.y, clamp(p.y + state.cam.leadY, minY, maxY), Math.min(1, dt * 6.5));
     if (state.cam.shake > 0) state.cam.shake = Math.max(0, state.cam.shake - dt * 38);
   }
@@ -2020,7 +2533,7 @@
   }
 
   function renderWorld(state, timeSec) {
-    const cam = state.cam, scale = viewW / cam.w, camH = viewH / scale, halfW = cam.w * 0.5, halfH = camH * 0.5;
+    const cam = state.cam, scale = getCameraScale(cam.w), visW = viewW / scale, camH = viewH / scale, halfW = visW * 0.5, halfH = camH * 0.5;
     ctx.save(); ctx.scale(dpr, dpr);
     drawPaintedBiomeBackdrop(cam.x, cam.y, timeSec);
 
@@ -2045,14 +2558,14 @@
       ctx.restore();
     }
 
-    // 2. Grounded Monumental Boss Pillars (solid carved stone columns rising from seafloor — ZERO floating discs!)
+    // 2. Grounded Monumental Boss Pillars
+    const bossLocking = state.boss && state.player.inBossArena && (state.boss.state === 'lockon' || state.boss.state === 'patrol');
     for (const pil of state.world.bossPillars) {
       const px = relX(pil.x); if (Math.abs(px) > halfW + 180) continue;
       const topY = pil.y - pil.r * 0.95;
       const colW = pil.r * 1.48;
       const colH = pil.baseY - topY + 60;
       ctx.save();
-      // Main carved stone shaft extending solidly into seafloor
       const shaftG = ctx.createLinearGradient(px - colW * 0.5, 0, px + colW * 0.5, 0);
       shaftG.addColorStop(0, '#182447');
       shaftG.addColorStop(0.35, pil.hitFlash > 0 ? '#fff6b0' : '#4a6499');
@@ -2060,10 +2573,15 @@
       shaftG.addColorStop(1, '#101833');
       ctx.fillStyle = shaftG; ctx.strokeStyle = '#091326'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.roundRect(px - colW * 0.5, topY, colW, colH, [18, 18, 0, 0]); ctx.fill(); ctx.stroke();
-      // Carved stone capital cap
       ctx.fillStyle = '#364d82';
       ctx.beginPath(); ctx.roundRect(px - colW * 0.62, topY - 18, colW * 1.24, 34, 10); ctx.fill(); ctx.stroke();
-      // Glowing Atlantean trident rune core at collision drum (pil.y)
+      // Pulsing target ring when Leviathan is charging!
+      if (bossLocking && state.boss.plates > 0) {
+        const pulseR = pil.r * (1.05 + Math.sin(timeSec * 8) * 0.14);
+        ctx.strokeStyle = state.boss.state === 'lockon' ? 'rgba(255, 224, 70, 0.9)' : 'rgba(56, 248, 255, 0.55)';
+        ctx.lineWidth = 5; ctx.setLineDash([14, 10]);
+        ctx.beginPath(); ctx.arc(px, pil.y, pulseR, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      }
       ctx.strokeStyle = pil.hitFlash > 0 ? '#ffffff' : (state.player.inBossArena ? '#38f8ff' : 'rgba(56, 248, 255, 0.55)');
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -2071,7 +2589,6 @@
       ctx.moveTo(px, pil.y - 36); ctx.lineTo(px, pil.y + 42);
       ctx.moveTo(px - 18, pil.y - 16); ctx.lineTo(px, pil.y - 34); ctx.lineTo(px + 18, pil.y - 16);
       ctx.stroke();
-      // Grounded base rocks around pillar foot
       drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.rock1, px, pil.baseY + 8, colW * 1.9, 92, 0, false);
       ctx.restore();
     }
@@ -2229,13 +2746,40 @@
       const cx = relX(clam.x); if (Math.abs(cx) > halfW + 140) continue;
       const fy = getSeafloorY(clam.x) + 14;
       if (clam.cooldown <= 0) {
-        const pg = ctx.createRadialGradient(cx, fy - 42, 6, cx, fy - 42, 64);
-        pg.addColorStop(0, 'rgba(255, 248, 180, 0.72)'); pg.addColorStop(1, 'rgba(255, 220, 80, 0)');
-        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, fy - 42, 64, 0, Math.PI * 2); ctx.fill();
+        const pg = ctx.createRadialGradient(cx, fy - 42, 6, cx, fy - 42, 70);
+        pg.addColorStop(0, 'rgba(255, 248, 180, 0.78)'); pg.addColorStop(1, 'rgba(255, 220, 80, 0)');
+        ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(cx, fy - 42, 70, 0, Math.PI * 2); ctx.fill();
         drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.clamOpen, cx, fy, 114, 100, 0, false);
       } else {
         drawGroundedSwaySprite(ctx, IMG.world, WORLD_SPRITES.clamClosed, cx, fy, 94, 62, 0, false);
       }
+    }
+
+    // 9b. Floating Ocean Treasure & Power-Up Orbs (Magnet, Turbo Surge, Golden Shell)
+    for (const pk of state.pickups) {
+      const px = relX(pk.x); if (Math.abs(px) > halfW + 90 || Math.abs(pk.y - cam.y) > halfH + 90) continue;
+      ctx.save(); ctx.translate(px, pk.y);
+      const pulse = 1 + Math.sin(pk.anim * 5) * 0.1;
+      const glowColor = pk.kind === 'magnet' ? 'rgba(56, 248, 255, 0.55)' : pk.kind === 'surge' ? 'rgba(167, 139, 250, 0.58)' : 'rgba(255, 224, 70, 0.65)';
+      const ringColor = pk.kind === 'magnet' ? '#38f8ff' : pk.kind === 'surge' ? '#c4b5fd' : '#ffe866';
+      const gr = ctx.createRadialGradient(0, 0, 6, 0, 0, 44 * pulse);
+      gr.addColorStop(0, glowColor); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 44 * pulse, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(8, 28, 64, 0.85)'; ctx.strokeStyle = ringColor; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.arc(0, 0, 23 * pulse, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      if (pk.kind === 'shell') {
+        drawSprite(ctx, IMG.world, WORLD_SPRITES.shellCoin, 0, 0, 34 * pulse, 34 * pulse);
+      } else if (pk.kind === 'magnet') {
+        ctx.strokeStyle = '#38f8ff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 2, 10, Math.PI, 0, false); ctx.moveTo(-10, 2); ctx.lineTo(-10, 10); ctx.moveTo(10, 2); ctx.lineTo(10, 10); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillRect(-12, 8, 5, 4); ctx.fillRect(7, 8, 5, 4);
+      } else {
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.moveTo(3, -13); ctx.lineTo(-9, 1); ctx.lineTo(-1, 1); ctx.lineTo(-3, 13); ctx.lineTo(9, -1); ctx.lineTo(1, -1); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
     }
 
     // 10. Whales, NPCs, Boss, Player
@@ -2252,11 +2796,16 @@
       const p = state.player, stage = STAGES[p.stageIdx], px = relX(p.x);
       ctx.save(); ctx.translate(px, p.y);
       if (p.invuln > 0 && Math.floor(p.invuln * 14) % 2 === 0 && !SAVE.settings.reduceFlash) ctx.globalAlpha = 0.55;
-      drawPlayerFish(ctx, { pxLen: lenToPx(stage.len), angle: p.angle, swimPhase: p.swimPhase, mouthOpen: p.mouthOpen, evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: p.evoTier3 === 'spiny' && p.shieldCd <= 0, hitFlash: p.hitFlash, evoGlow: p.evoGlow, stageId: stage.id, isDashing: p.dashTimer > 0 });
+      drawPlayerFish(ctx, {
+        pxLen: lenToPx(stage.len), angle: p.angle, swimPhase: p.swimPhase, mouthOpen: p.mouthOpen,
+        evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: p.evoTier3 === 'spiny' && p.shieldCd <= 0,
+        hitFlash: p.hitFlash, evoGlow: p.evoGlow, stageId: stage.id, isDashing: p.dashTimer > 0,
+        isFrenzy: p.frenzyTimer > 0, magnetActive: p.magnetTimer > 0, surgeActive: p.surgeTimer > 0
+      });
       ctx.restore();
     }
 
-    // 11. Foreground Swaying Kelp strictly rooted in seafloor (translucent when player swims behind!)
+    // 11. Foreground Swaying Kelp
     for (const k of state.world.kelpPatches) {
       const kx = relX(k.x); if (Math.abs(kx) > halfW + 240) continue;
       const box = WORLD_SPRITES[k.key]; if (!box) continue;
@@ -2286,7 +2835,7 @@
       ctx.restore();
     }
 
-    // Pure Icon Clarity Indicators (Max 3 nearby targets — NO text!)
+    // Pure Icon Clarity Indicators (Max 3 nearby targets)
     if (appState === 'playing' || appState === 'paused') {
       const p = state.player, pLen = STAGES[p.stageIdx].len, candidates = [];
       for (const f of state.fishes) {
@@ -2312,7 +2861,6 @@
           ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(13, 8); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#fff'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, 5);
         } else if (kind === 'spike') {
-          // Pure spiky star icon instead of text!
           ctx.fillStyle = '#ffe866'; ctx.strokeStyle = '#1c0902'; ctx.lineWidth = 2.4;
           ctx.beginPath();
           for (let s = 0; s < 12; s++) { const a = (s / 12) * Math.PI * 2, r = s % 2 === 0 ? 13 : 6; if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -2323,17 +2871,27 @@
     }
 
     for (const ft of state.floatTexts) {
-      const fx = relX(ft.x); if (Math.abs(fx) > halfW + 80) continue;
+      const fx = relX(ft.x); if (Math.abs(fx) > halfW + 100) continue;
       ctx.save(); ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
-      ctx.font = `900 ${ft.size}px "PingFang SC", sans-serif`; ctx.textAlign = 'center';
+      ctx.font = `900 ${ft.size}px "SF Pro Rounded", system-ui, sans-serif`; ctx.textAlign = 'center';
       ctx.lineWidth = 4.5; ctx.strokeStyle = '#091326'; ctx.strokeText(ft.text, fx, ft.y);
       ctx.fillStyle = ft.color; ctx.fillText(ft.text, fx, ft.y); ctx.restore();
     }
     ctx.restore();
 
-    // Pure Icon Edge Trackers (NO wordy badges!)
+    // Subtle Golden Frenzy Screen Rim Glow
+    if (appState === 'playing' && state.player.frenzyTimer > 0 && !SAVE.settings.reduceFlash) {
+      const alpha = (0.2 + Math.sin(timeSec * 10) * 0.08) * Math.min(1, state.player.frenzyTimer);
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 224, 70, ${alpha})`;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(0, 0, viewW, viewH);
+      ctx.restore();
+    }
+
+    // Edge Trackers + Off-Screen Charging Predator Danger Radar!
     if (appState === 'playing') {
-      const p = state.player, stageId = STAGES[p.stageIdx].id, pointers = [];
+      const p = state.player, pLen = STAGES[p.stageIdx].len, stageId = STAGES[p.stageIdx].id, pointers = [];
       if (stageId >= 4 && state.nemesis && state.nemesisEatenAt === null) pointers.push({ x: state.nemesis.x, y: state.nemesis.y, color: '#4ade80', kind: 'nemesis' });
       if (stageId >= 5 && state.boss && !p.inBossArena) pointers.push({ x: state.world.bossGate.x, y: state.world.bossGate.y, color: '#ff9d2e', kind: 'boss' });
       if (p.inBossArena) pointers.push({ x: state.world.bossGate.x - 160, y: state.world.bossGate.y, color: '#7dd3fc', kind: 'exit' });
@@ -2342,22 +2900,30 @@
         for (const f of state.fishes) if (f.species === 'golden' || f.species === 'silverback') { const d = wrapDistSq(p.x, p.y, f.x, f.y); if (d < bestD) { bestD = d; bestRare = f; } }
         if (bestRare) pointers.push({ x: bestRare.x, y: bestRare.y, color: '#ffe866', kind: 'rare' });
       }
+      // Off-screen predator danger radar (especially critical for narrow mobile portrait screens)
+      for (const f of state.fishes) {
+        if (f.len >= 1.2 * pLen && (f.aiState === 'windup' || f.aiState === 'lunge' || f.aiState === 'chase')) {
+          const dSq = wrapDistSq(p.x, p.y, f.x, f.y);
+          if (dSq < (W * 0.85) ** 2) pointers.push({ x: f.x, y: f.y, color: '#ff4d4f', kind: 'danger_radar' });
+        }
+      }
       for (const ptr of pointers) {
         const sx = viewW * 0.5 + wrapDeltaX(cam.x, ptr.x) * scale, sy = viewH * 0.5 + (ptr.y - cam.y) * scale;
-        if (sx > 48 && sx < viewW - 48 && sy > 80 && sy < viewH - 48) continue;
+        if (sx > 40 && sx < viewW - 40 && sy > 90 && sy < viewH - 44) continue;
         const a = Math.atan2(sy - viewH * 0.5, sx - viewW * 0.5);
-        const ex = clamp(viewW * 0.5 + Math.cos(a) * (viewW * 0.45), 42, viewW - 42);
-        const ey = clamp(viewH * 0.5 + Math.sin(a) * (viewH * 0.42), 88, viewH - 42);
+        const ex = clamp(viewW * 0.5 + Math.cos(a) * (viewW * 0.44), 34, viewW - 34);
+        const ey = clamp(viewH * 0.5 + Math.sin(a) * (viewH * 0.40), 100, viewH - 42);
         ctx.save(); ctx.translate(ex, ey);
-        ctx.fillStyle = 'rgba(7, 24, 58, 0.88)'; ctx.strokeStyle = ptr.color; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Directional chevron
+        const rad = ptr.kind === 'danger_radar' ? 16 + Math.sin(timeSec * 14) * 2.5 : 17;
+        ctx.fillStyle = ptr.kind === 'danger_radar' ? 'rgba(127, 29, 29, 0.92)' : 'rgba(7, 24, 58, 0.88)';
+        ctx.strokeStyle = ptr.color; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.save(); ctx.rotate(a); ctx.fillStyle = ptr.color;
-        ctx.beginPath(); ctx.moveTo(27, 0); ctx.lineTo(18, -7); ctx.lineTo(18, 7); ctx.closePath(); ctx.fill(); ctx.restore();
-        // Mini icon inside circle
+        ctx.beginPath(); ctx.moveTo(rad + 9, 0); ctx.lineTo(rad, -6.5); ctx.lineTo(rad, 6.5); ctx.closePath(); ctx.fill(); ctx.restore();
         ctx.fillStyle = ptr.color;
         if (ptr.kind === 'boss') { ctx.beginPath(); ctx.moveTo(-7, 5); ctx.lineTo(-4, -6); ctx.lineTo(0, 0); ctx.lineTo(4, -6); ctx.lineTo(7, 5); ctx.closePath(); ctx.fill(); }
         else if (ptr.kind === 'nemesis') { ctx.strokeStyle = ptr.color; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke(); }
+        else if (ptr.kind === 'danger_radar') { ctx.fillStyle = '#fff'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, 5.5); }
         else { ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
       }
@@ -2365,17 +2931,17 @@
 
     if (joy.active && appState === 'playing') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(186, 240, 255, 0.65)'; ctx.fillStyle = 'rgba(14, 165, 233, 0.16)'; ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(186, 240, 255, 0.62)'; ctx.fillStyle = 'rgba(14, 165, 233, 0.14)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(joy.originX, joy.originY, joy.maxR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe866'; ctx.strokeStyle = '#091326'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(joy.originX + joy.vecX * joy.maxR, joy.originY + joy.vecY * joy.maxR, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(joy.originX + joy.vecX * joy.maxR, joy.originY + joy.vecY * joy.maxR, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
     ctx.restore();
   }
 
   /* =========================================================
-     7. HUD, VISUAL CODEX GALLERY, ICON DOCKS & MODALS
+     7. HUD, OBJECTIVES, CODEX, SHOP & MODALS
      ========================================================= */
   function renderAvatarCanvas() {
     avatarCtx.clearRect(0, 0, 128, 128); if (!G) return;
@@ -2395,17 +2961,39 @@
   let gestureCueTimer = 0;
   function showGestureCue(text, dur = 2.0) {
     const el = document.getElementById('gesture-cue');
-    el.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="#ffe866" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${text}</span>`;
+    el.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="#ffe866" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${text}</span>`;
     el.style.display = 'inline-flex'; gestureCueTimer = dur;
   }
 
   const PERK_ICONS_SVG = {
-    bolt:   '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg>',
-    shield: '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.4 9.2-8 10-4.6-.8-8-5-8-10V6l8-4z" fill="#2b1200"/></svg>',
-    bite:   '<svg width="14" height="14" viewBox="0 0 24 24"><path d="M4 8l4 4 4-4 4 4 4-4v8l-4-4-4 4-4-4-4 4V8z" fill="#fff"/></svg>',
-    turn:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    eye:    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="#ffe866"/></svg>'
+    bolt:   '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#fff"/></svg>',
+    shield: '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.4 9.2-8 10-4.6-.8-8-5-8-10V6l8-4z" fill="#2b1200"/></svg>',
+    bite:   '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M4 8l4 4 4-4 4 4 4-4v8l-4-4-4 4-4-4-4 4V8z" fill="#fff"/></svg>',
+    turn:   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M9 14l-5-5 5-5M4 9h10a6 6 0 010 12h-3" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eye:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="#ffe866"/></svg>',
+    magnet: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M6 4v8a6 6 0 0012 0V4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>'
   };
+
+  function getLiveObjective(state) {
+    const p = state.player, stageId = STAGES[p.stageIdx].id;
+    if (p.inBossArena && state.boss) {
+      if (state.boss.state === 'core_exposed') return { text: 'DEVOUR THE EXPOSED CORE!', bounty: true };
+      return { text: `Lure boss into pillars (${state.boss.plates} armor left)`, bounty: true };
+    }
+    if (state.activeBounty) {
+      const b = state.activeBounty;
+      return { text: `${b.label} (${b.progress}/${b.target})`, bounty: true };
+    }
+    if (stageId === 1) return { text: 'Eat fish → Lv.2 · 8× Combo = Frenzy!', bounty: false };
+    if (stageId === 2) return { text: 'Reach Lv.3 to unlock Body Morph', bounty: false };
+    if (stageId === 3) return { text: 'Explore Kelp Forest → Reach Lv.4', bounty: false };
+    if (stageId === 4) {
+      if (state.nemesis && state.nemesisEatenAt === null) return { text: 'Follow green radar → Avenge Nemesis!', bounty: true };
+      return { text: 'Reach Lv.5 → Unlock Leviathan', bounty: false };
+    }
+    if (state.boss) return { text: 'Follow orange crown → Deep Ruins Boss!', bounty: true };
+    return { text: 'Rule the ocean & chase a new best!', bounty: false };
+  }
 
   function updateHUD(dt) {
     if (!G) return;
@@ -2422,14 +3010,14 @@
       for (let i = 0; i < p.maxHearts; i++) {
         const sp = document.createElement('span');
         sp.className = 'heart-icon' + (i >= p.hearts ? ' empty' : '');
-        sp.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24"><defs><linearGradient id="hg${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a96"/><stop offset="0.5" stop-color="#ff2e5b"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="url(#hg${i})" stroke="#29040e" stroke-width="2"/></svg>`;
+        sp.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24"><defs><linearGradient id="hg${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a96"/><stop offset="0.5" stop-color="#ff2e5b"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="url(#hg${i})" stroke="#29040e" stroke-width="2"/></svg>`;
         heartsWrap.appendChild(sp);
       }
     }
 
-    // Pure Icon Perk Orbs (NO text!)
+    // Perk & Active Buff Orbs
     const perksEl = document.getElementById('hud-perks');
-    const perkKey = `${p.evoTier3}|${p.evoTier4}|${p.shieldCd <= 0 ? 1 : 0}`;
+    const perkKey = `${p.evoTier3}|${p.evoTier4}|${p.shieldCd <= 0 ? 1 : 0}|${p.magnetTimer > 0 ? 1 : 0}|${p.surgeTimer > 0 ? 1 : 0}`;
     if (perksEl.dataset.last !== perkKey) {
       perksEl.dataset.last = perkKey;
       const html = [];
@@ -2442,6 +3030,8 @@
         const t4 = EVO_TIER4.find(e => e.id === p.evoTier4);
         html.push(`<span class="perk-orb" title="${t4.name}">${PERK_ICONS_SVG[t4.icon]}</span>`);
       }
+      if (p.magnetTimer > 0) html.push(`<span class="perk-orb buff" title="Prey Magnet">${PERK_ICONS_SVG.magnet}</span>`);
+      if (p.surgeTimer > 0) html.push(`<span class="perk-orb buff" title="Turbo Surge">${PERK_ICONS_SVG.bolt}</span>`);
       perksEl.innerHTML = html.join('');
     }
 
@@ -2456,77 +3046,102 @@
     }
     document.getElementById('hud-score').textContent = G.score.toLocaleString();
 
+    const obj = getLiveObjective(G);
+    const objEl = document.getElementById('hud-objective');
+    if (objEl.textContent !== obj.text) objEl.textContent = obj.text;
+    objEl.classList.toggle('bounty', obj.bounty);
+
     const comboEl = document.getElementById('hud-combo');
-    if (G.combo >= 2 && G.comboTimer > 0) { comboEl.textContent = `×${getComboMultiplier(G.combo)}  (${G.combo})`; comboEl.classList.add('active'); }
-    else comboEl.classList.remove('active');
+    if (p.frenzyTimer > 0) {
+      const pct = clamp((p.frenzyTimer / 6.0) * 100, 0, 100);
+      comboEl.innerHTML = `<span>FRENZY ×2.5</span><span class="frenzy-meter"><span class="frenzy-meter-fill" style="width:${pct}%"></span></span>`;
+      comboEl.className = 'combo-float active frenzy';
+    } else if (G.combo >= 2 && G.comboTimer > 0) {
+      comboEl.textContent = `×${getComboMultiplier(G.combo, false)} COMBO (${G.combo})`;
+      comboEl.className = 'combo-float active';
+    } else {
+      comboEl.className = 'combo-float';
+    }
 
     const bossHud = document.getElementById('boss-hud');
     if (G.boss && p.inBossArena) {
       bossHud.style.display = 'flex';
+      document.getElementById('boss-plaque-label').textContent = G.boss.state === 'core_exposed' ? 'DEVOUR CORE!' : 'ABYSSAL LEVIATHAN';
       document.querySelectorAll('#boss-plates .armor-plate').forEach((el, idx) => el.classList.toggle('broken', idx >= G.boss.plates));
       const coreBar = document.getElementById('boss-core-bar');
-      if (G.boss.state === 'core_exposed') { coreBar.style.display = 'block'; document.getElementById('boss-core-fill').style.width = clamp((G.boss.stateTimer / 8.0) * 100, 0, 100) + '%'; }
+      if (G.boss.state === 'core_exposed') { coreBar.style.display = 'block'; document.getElementById('boss-core-fill').style.width = clamp((G.boss.stateTimer / 8.5) * 100, 0, 100) + '%'; }
       else coreBar.style.display = 'none';
     } else bossHud.style.display = 'none';
 
-    const maxCd = p.evoTier3 === 'streamline' ? 2.2 : 3.0;
-    document.getElementById('dash-cd-arc').setAttribute('stroke-dashoffset', String(289.02 * (1 - (p.dashCd > 0 ? (1 - p.dashCd / maxCd) : 1))));
-    document.getElementById('dash-btn').classList.toggle('cooling', p.dashCd > 0);
+    const baseCd = p.evoTier3 === 'streamline' ? 2.0 : 2.8;
+    const maxCd = p.frenzyTimer > 0 ? baseCd * 0.5 : baseCd;
+    document.getElementById('dash-cd-arc').setAttribute('stroke-dashoffset', String(289.02 * (1 - (p.dashCd > 0 ? clamp(1 - p.dashCd / maxCd, 0, 1) : 1))));
+    const dashBtn = document.getElementById('dash-btn');
+    dashBtn.classList.toggle('cooling', p.dashCd > 0);
+    dashBtn.classList.toggle('frenzy-ready', p.frenzyTimer > 0 && p.dashCd <= 0);
 
     if (G.calloutTimer > 0) { G.calloutTimer -= dt; if (G.calloutTimer <= 0) document.getElementById('cinematic-callout').classList.remove('show'); }
-    if (!G.hasMoved && G.idleHintTimer >= 2.2 && gestureCueTimer <= 0) showGestureCue('拖动游动', 1.4);
+    if (!G.hasMoved && G.idleHintTimer >= 1.8 && gestureCueTimer <= 0) showGestureCue('DRAG ANYWHERE TO SWIM', 1.6);
     if (gestureCueTimer > 0) { gestureCueTimer -= dt; if (gestureCueTimer <= 0) document.getElementById('gesture-cue').style.display = 'none'; }
   }
 
+  function confirmEvolution() {
+    if (!G || !G.selectedEvoChoice) return;
+    if (G.pendingEvoTier === 3) { G.player.evoTier3 = G.selectedEvoChoice; if (G.selectedEvoChoice === 'spiny') G.player.shieldCd = 0; }
+    else if (G.pendingEvoTier === 4) G.player.evoTier4 = G.selectedEvoChoice;
+    document.getElementById('evo-modal').classList.remove('open');
+    renderAvatarCanvas(); SFX.playEvolve(); triggerHaptic([20, 30, 30]); appState = 'playing';
+  }
+
   function openEvoModal(tier) {
-    appState = 'evo'; G.pendingEvoTier = tier; G.selectedEvoChoice = null;
+    appState = 'evo'; joy.active = false; G.pendingEvoTier = tier; G.selectedEvoChoice = null;
     const list = tier === 3 ? EVO_TIER3 : EVO_TIER4;
-    document.getElementById('evo-modal-title').textContent = tier === 3 ? '选择进化形态' : '选择捕食专精';
+    document.getElementById('evo-modal-title').textContent = tier === 3 ? 'CHOOSE BODY MORPH' : 'CHOOSE HUNTER PERK';
     document.getElementById('evo-tier-badge').textContent = `Lv.${tier}`;
     const container = document.getElementById('evo-options'); container.innerHTML = '';
-    const confirmBtn = document.getElementById('btn-confirm-evo'); confirmBtn.disabled = true; confirmBtn.style.opacity = '0.45';
+    const confirmBtn = document.getElementById('btn-confirm-evo'); confirmBtn.disabled = true;
 
     list.forEach(opt => {
       const card = document.createElement('div');
       card.className = 'evo-card';
-      card.innerHTML = `<div class="evo-stage-box"><canvas width="280" height="180" style="width:140px;height:90px;"></canvas></div><div class="evo-name">${opt.name}</div><div class="evo-stat-chip">${PERK_ICONS_SVG[opt.icon]}<span>${opt.stat}</span></div>`;
+      card.innerHTML = `
+        <div class="evo-stage-box"><canvas width="260" height="168" style="width:100%;height:100%;"></canvas></div>
+        <div class="evo-card-info">
+          <div class="evo-name">${opt.name}</div>
+          <div class="evo-stat-chip">${PERK_ICONS_SVG[opt.icon]}<span>${opt.stat}</span></div>
+          <div class="evo-desc">${opt.desc}</div>
+        </div>`;
       const pCtx = card.querySelector('canvas').getContext('2d');
-      pCtx.save(); pCtx.translate(140, 92);
-      drawPlayerFish(pCtx, { pxLen: 122, angle: 0, swimPhase: 0.4, mouthOpen: 0, evoTier3: tier === 3 ? opt.id : G.player.evoTier3, skinId: SAVE.equippedSkin, shieldReady: opt.id === 'spiny', stageId: tier });
+      pCtx.save(); pCtx.translate(130, 86);
+      drawPlayerFish(pCtx, { pxLen: 112, angle: 0, swimPhase: 0.4, mouthOpen: 0, evoTier3: tier === 3 ? opt.id : G.player.evoTier3, skinId: SAVE.equippedSkin, shieldReady: opt.id === 'spiny', stageId: tier });
       pCtx.restore();
       card.addEventListener('click', () => {
+        SFX.playClick();
+        if (G.selectedEvoChoice === opt.id) { confirmEvolution(); return; }
         container.querySelectorAll('.evo-card').forEach(c => c.classList.remove('selected'));
-        card.classList.add('selected'); G.selectedEvoChoice = opt.id; confirmBtn.disabled = false; confirmBtn.style.opacity = '1';
+        card.classList.add('selected'); G.selectedEvoChoice = opt.id; confirmBtn.disabled = false;
       });
       container.appendChild(card);
     });
     document.getElementById('evo-modal').classList.add('open');
   }
-
-  document.getElementById('btn-confirm-evo').addEventListener('click', () => {
-    if (!G || !G.selectedEvoChoice) return;
-    if (G.pendingEvoTier === 3) { G.player.evoTier3 = G.selectedEvoChoice; if (G.selectedEvoChoice === 'spiny') G.player.shieldCd = 0; }
-    else if (G.pendingEvoTier === 4) G.player.evoTier4 = G.selectedEvoChoice;
-    document.getElementById('evo-modal').classList.remove('open');
-    renderAvatarCanvas(); SFX.playEvolve(); appState = 'playing';
-  });
+  document.getElementById('btn-confirm-evo').addEventListener('click', confirmEvolution);
 
   function renderMinimap() {
     if (!G) return;
     const mc = document.getElementById('minimap-canvas'), mctx = mc.getContext('2d'), mw = mc.width, mh = mc.height;
     mctx.clearRect(0, 0, mw, mh);
-    [{ x: 0, c: '#0277bd', label: '浅滩' }, { x: mw / 3, c: '#00695c', label: '森林' }, { x: (2 * mw) / 3, c: '#283593', label: '遗迹' }].forEach(b => {
+    [{ x: 0, c: '#0277bd', label: 'SHALLOWS' }, { x: mw / 3, c: '#00695c', label: 'KELP' }, { x: (2 * mw) / 3, c: '#283593', label: 'RUINS' }].forEach(b => {
       mctx.fillStyle = b.c; mctx.fillRect(b.x, 0, mw / 3, mh);
       mctx.strokeStyle = 'rgba(255,255,255,0.22)'; mctx.strokeRect(b.x, 0, mw / 3, mh);
-      mctx.fillStyle = 'rgba(255,255,255,0.75)'; mctx.font = '800 12px sans-serif'; mctx.fillText(b.label, b.x + 10, 18);
+      mctx.fillStyle = 'rgba(255,255,255,0.78)'; mctx.font = '900 12px sans-serif'; mctx.fillText(b.label, b.x + 10, 18);
     });
     const sx = (x) => (wrapX(x) / WORLD_W) * mw, sy = (y) => (y / WORLD_H) * mh, px = sx(G.player.x), py = sy(G.player.y);
 
-    // Boss Gate purple diamond
     { const gx = sx(G.world.bossGate.x), gy = sy(G.world.bossGate.y); mctx.fillStyle = '#c084fc'; mctx.strokeStyle = '#1e1b4b'; mctx.lineWidth = 2; mctx.beginPath(); mctx.moveTo(gx, gy - 8); mctx.lineTo(gx + 7, gy); mctx.lineTo(gx, gy + 8); mctx.lineTo(gx - 7, gy); mctx.closePath(); mctx.fill(); mctx.stroke(); }
 
     for (const lm of G.world.landmarks) {
-      const lx = sx(lm.x), ly = sy(lm.y), isGate = lm.name === '霸主石门';
+      const lx = sx(lm.x), ly = sy(lm.y), isGate = lm.name === 'Leviathan Gate';
       if (!isGate) { mctx.fillStyle = lm.discovered ? '#ffe866' : 'rgba(255,255,255,0.32)'; mctx.beginPath(); mctx.arc(lx, ly, 4.5, 0, Math.PI * 2); mctx.fill(); }
       if (lm.discovered) {
         mctx.font = '800 11px sans-serif';
@@ -2549,8 +3164,11 @@
 
   function syncSettingsUI() {
     document.getElementById('opt-sound').classList.toggle('dim', !SAVE.settings.sound);
+    document.getElementById('lbl-sound').textContent = SAVE.settings.sound ? 'Sound On' : 'Muted';
+    document.getElementById('btn-title-sound').classList.toggle('dim', !SAVE.settings.sound);
+    document.getElementById('lbl-title-sound').textContent = SAVE.settings.sound ? 'Sound' : 'Muted';
     document.getElementById('opt-hand').classList.toggle('dim', !SAVE.settings.leftHand);
-    document.getElementById('lbl-hand').textContent = SAVE.settings.leftHand ? '左手' : '右手';
+    document.getElementById('lbl-hand').textContent = SAVE.settings.leftHand ? 'Left Dash' : 'Right Dash';
     document.getElementById('opt-shake').classList.toggle('dim', !SAVE.settings.shake);
     document.getElementById('opt-flash').classList.toggle('dim', !SAVE.settings.reduceFlash);
     document.getElementById('dash-btn-wrap').classList.toggle('left-hand', SAVE.settings.leftHand);
@@ -2588,15 +3206,16 @@
 
     let shellsEarned = 0;
     if (!voluntaryQuit) {
-      shellsEarned += Math.max(0, G.highestStageRewarded - 1) * 5 + (victory ? 15 : 0) + (bossSwallowed ? 10 : 0);
+      shellsEarned += G.bonusShells + Math.max(0, G.highestStageRewarded - 1) * 6 + (victory ? 15 : 0) + (bossSwallowed ? 12 : 0);
       SAVE.shells += shellsEarned;
     }
+    const isNewBest = totalScore > SAVE.bestScore && totalScore > 0;
     SAVE.lastRecord = { score: totalScore, stars, stageName: stage.name, elapsed: Math.round(G.elapsed) };
     if (totalScore > SAVE.bestScore) SAVE.bestScore = totalScore;
     if (stars > SAVE.bestStars) SAVE.bestStars = stars;
     persistSave();
 
-    document.getElementById('result-title').textContent = bossSwallowed ? '完美通关' : victory ? '通关成功' : reason === 'timeout' ? '时间耗尽' : '挑战结束';
+    document.getElementById('result-title').textContent = bossSwallowed ? 'APEX VICTORY!' : victory ? 'OCEAN CLEARED!' : reason === 'timeout' ? "TIME'S UP" : reason === 'endless_exit' ? 'ENDLESS RUN SAVED' : 'DEVOURED';
 
     document.getElementById('result-stars').innerHTML = [1, 2, 3].map(n => `
       <svg class="star-svg ${n <= stars ? '' : 'off'}" viewBox="0 0 36 36">
@@ -2605,28 +3224,37 @@
       </svg>
     `).join('');
 
+    document.getElementById('result-star-goals').innerHTML = [
+      [reachedMax, 'Lv.5 Apex'],
+      [didRevenge, 'Nemesis Revenge'],
+      [bossSwallowed, 'Leviathan Devoured']
+    ].map(([done, lbl]) => `<span class="star-goal-chip ${done ? 'done' : ''}">${done ? '✓ ' : ''}${lbl}</span>`).join('');
+
     const rc = document.getElementById('result-fish-canvas'), rctx = rc.getContext('2d');
     rctx.clearRect(0, 0, rc.width, rc.height); rctx.save(); rctx.translate(176, 114);
     drawPlayerFish(rctx, { pxLen: 162, angle: 0, swimPhase: 0.4, mouthOpen: 0, evoTier3: p.evoTier3, skinId: SAVE.equippedSkin, shieldReady: p.evoTier3 === 'spiny', stageId: stage.id });
     rctx.restore();
 
     document.getElementById('result-stats').innerHTML = [
-      [totalScore.toLocaleString(), '得分'],
-      [`${Math.floor(G.elapsed / 60)}:${String(Math.floor(G.elapsed % 60)).padStart(2, '0')}`, '用时'],
-      [`×${G.maxCombo}`, '最高连吃'],
-      [`+${shellsEarned}`, '贝壳']
+      [totalScore.toLocaleString() + (isNewBest ? ' ★' : ''), isNewBest ? 'New Best' : 'Score'],
+      [`${Math.floor(G.elapsed / 60)}:${String(Math.floor(G.elapsed % 60)).padStart(2, '0')}`, 'Time'],
+      [`×${G.maxCombo}`, 'Max Combo'],
+      [`+${shellsEarned}`, 'Shells']
     ].map(([v, l]) => `<div class="metric-tile"><div class="metric-num">${v}</div><div class="metric-lbl">${l}</div></div>`).join('');
 
     const revBox = document.getElementById('result-revenge-box');
     if (didRevenge) {
       const waitSec = G.nemesisMetAt !== null ? Math.max(1, Math.round(G.nemesisEatenAt - G.nemesisMetAt)) : 0;
-      revBox.style.display = 'block'; revBox.textContent = `复仇达成 · ${waitSec}s 反杀 ${G.nemesisName} (+300)`;
+      revBox.style.display = 'block'; revBox.textContent = `Revenge Complete · Devoured ${G.nemesisName} after ${waitSec}s (+300 pts)`;
+    } else if (G.closeCalls > 0) {
+      revBox.style.display = 'block'; revBox.textContent = `${G.closeCalls} Close-Call Dodge${G.closeCalls > 1 ? 's' : ''} pulled off!`;
     } else revBox.style.display = 'none';
 
     const tipBox = document.getElementById('result-tip-box');
-    if (!victory && reason === 'dead' && G.lastDamageTip) { tipBox.style.display = 'block'; tipBox.textContent = G.lastDamageTip; }
+    if (!victory && reason === 'dead' && G.lastDamageTip) { tipBox.style.display = 'block'; tipBox.textContent = `Tip: ${G.lastDamageTip}`; }
     else tipBox.style.display = 'none';
 
+    document.getElementById('result-shop-dot').classList.toggle('show', hasAffordableCosmetic());
     document.getElementById('hud').style.display = 'none';
     document.getElementById('result-modal').classList.add('open');
   }
@@ -2637,10 +3265,13 @@
     const bm = document.getElementById('best-mini');
     if (SAVE.bestScore > 0) { bm.style.display = 'inline-flex'; document.getElementById('best-score-mini').textContent = SAVE.bestScore.toLocaleString(); }
     else bm.style.display = 'none';
+    const canBuy = hasAffordableCosmetic();
+    document.getElementById('shop-notif-dot').classList.toggle('show', canBuy);
+    document.getElementById('result-shop-dot').classList.toggle('show', canBuy);
   }
 
-  // Visual Sprite Gallery Codex!
   function openCodexModal() {
+    SFX.playClick();
     const grid = document.getElementById('codex-grid'); grid.innerHTML = '';
     const detailBar = document.getElementById('codex-detail-bar');
     let totalChecks = 0, doneChecks = 0;
@@ -2665,15 +3296,15 @@
         if (dh > 92) { dh = 92; dw = dh * aspect; }
         drawSprite(sctx, vis.img, vis.box, 88, 58, dw, dh);
       } else {
-        // Octopus icon
         sctx.fillStyle = '#c026d3'; sctx.beginPath(); sctx.arc(88, 52, 26, 0, Math.PI * 2); sctx.fill();
       }
       sctx.restore();
 
       tile.addEventListener('click', () => {
+        SFX.playClick();
         grid.querySelectorAll('.specimen-tile').forEach(t => t.classList.remove('active'));
         tile.classList.add('active');
-        detailBar.innerHTML = `<span style="color:#ffe866;font-weight:900;">${rec.seen ? sp.name : '未知生物'} · 体长 ${sp.len}</span><span style="color:#bae6fd;">${rec.special ? '已完成全部发现' : sp.clue}</span>`;
+        detailBar.innerHTML = `<span style="color:#ffe866;font-weight:900;">${rec.seen ? sp.name : 'Unknown Species'} · Size ${sp.len}</span><span style="color:#bae6fd;">${rec.special ? 'Mastered!' : sp.clue}</span>`;
       });
       grid.appendChild(tile);
     });
@@ -2681,16 +3312,17 @@
     document.getElementById('codex-modal').classList.add('open');
   }
 
-  // Visual Swatch & Skin Shop!
   function openShopModal() {
+    SFX.playClick();
     document.getElementById('shop-shells').textContent = SAVE.shells;
     drawCoinIcons();
     const grid = document.getElementById('shop-grid'); grid.innerHTML = '';
     COSMETICS.forEach(item => {
       const owned = SAVE.owned.includes(item.id), equipped = SAVE.equippedTrail === item.id || SAVE.equippedSkin === item.id;
+      const canAfford = SAVE.shells >= item.price;
       const tile = document.createElement('div');
-      tile.className = 'shop-tile' + (equipped ? ' equipped' : '');
-      tile.innerHTML = `<canvas class="shop-preview-canvas" width="248" height="148"></canvas><div style="font-weight:900;font-size:15px;color:#fff;">${item.name}</div><div class="shop-price-pill ${owned ? 'owned' : ''}">${equipped ? '✓ 已装备' : owned ? '装备' : item.price}</div>`;
+      tile.className = 'shop-tile' + (equipped ? ' equipped' : (!owned && !canAfford ? ' locked' : ''));
+      tile.innerHTML = `<canvas class="shop-preview-canvas" width="248" height="148"></canvas><div style="font-weight:900;font-size:14px;color:#fff;">${item.name}</div><div class="shop-price-pill ${owned ? 'owned' : (!canAfford ? 'cant-afford' : '')}">${equipped ? '✓ Equipped' : owned ? 'Equip' : `${item.price} Shells`}</div>`;
 
       const pc = tile.querySelector('canvas'), pctx = pc.getContext('2d');
       if (item.type === 'skin') {
@@ -2710,7 +3342,8 @@
         if (!owned) {
           if (SAVE.shells < item.price) return;
           SAVE.shells -= item.price; SAVE.owned.push(item.id);
-        }
+          SFX.playEvolve(); triggerHaptic(20);
+        } else SFX.playClick();
         if (item.type === 'trail') SAVE.equippedTrail = item.id; else SAVE.equippedSkin = item.id;
         persistSave(); updateTitleMetaUI(); openShopModal();
       });
@@ -2720,30 +3353,46 @@
   }
 
   function startNewRun() {
-    SFX.ensure(); G = createGameState(gameMode); appState = 'playing';
-    ['title-screen', 'result-modal', 'pause-modal', 'evo-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
+    SFX.ensure(); SFX.playClick();
+    G = createGameState(gameMode); appState = 'playing';
+    ['title-screen', 'result-modal', 'pause-modal', 'evo-modal', 'guide-modal', 'codex-modal', 'shop-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
     document.getElementById('hud').style.display = 'block';
     syncSettingsUI(); renderAvatarCanvas(); renderBossAvatarCanvas();
-    showCallout('珊瑚浅滩', false, 2.0);
+    showCallout('CORAL SHALLOWS', 'normal', 2.0);
   }
   function returnToTitle() {
+    SFX.playClick();
     appState = 'title';
     document.getElementById('hud').style.display = 'none';
-    ['pause-modal', 'result-modal', 'evo-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
+    ['pause-modal', 'result-modal', 'evo-modal', 'guide-modal', 'codex-modal', 'shop-modal'].forEach(id => document.getElementById(id).classList.remove('open'));
     document.getElementById('title-screen').classList.add('open');
     G = createGameState('standard'); updateTitleMetaUI();
   }
 
+  // Unlock mobile WebAudio on first user gesture anywhere
+  window.addEventListener('pointerdown', () => { SFX.ensure(); }, { once: true, passive: true });
+
   document.querySelectorAll('#mode-tabs .mode-btn').forEach(btn => {
-    btn.addEventListener('click', () => { document.querySelectorAll('#mode-tabs .mode-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); gameMode = btn.dataset.mode; });
+    btn.addEventListener('click', () => {
+      SFX.playClick();
+      document.querySelectorAll('#mode-tabs .mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      gameMode = btn.dataset.mode;
+      document.getElementById('mode-desc').textContent = MODE_DESCRIPTIONS[gameMode] || '';
+    });
   });
   document.getElementById('btn-start-game').addEventListener('click', startNewRun);
+  document.getElementById('btn-title-sound').addEventListener('click', () => { SAVE.settings.sound = !SAVE.settings.sound; persistSave(); syncSettingsUI(); if (SAVE.settings.sound) SFX.playClick(); });
+  document.getElementById('btn-open-guide').addEventListener('click', () => { SFX.playClick(); document.getElementById('guide-modal').classList.add('open'); });
+  document.getElementById('btn-close-guide').addEventListener('click', () => { SFX.playClick(); document.getElementById('guide-modal').classList.remove('open'); });
+  document.getElementById('btn-guide-play').addEventListener('click', startNewRun);
   document.getElementById('btn-open-codex').addEventListener('click', openCodexModal);
-  document.getElementById('btn-close-codex').addEventListener('click', () => document.getElementById('codex-modal').classList.remove('open'));
+  document.getElementById('btn-close-codex').addEventListener('click', () => { SFX.playClick(); document.getElementById('codex-modal').classList.remove('open'); });
   document.getElementById('btn-open-shop').addEventListener('click', openShopModal);
-  document.getElementById('btn-close-shop').addEventListener('click', () => document.getElementById('shop-modal').classList.remove('open'));
-  document.getElementById('btn-pause').addEventListener('click', pauseGame);
-  document.getElementById('btn-resume').addEventListener('click', () => { const byBg = G && G._pausedByBg; if (G) G._pausedByBg = false; resumeGame(!!byBg); });
+  document.getElementById('btn-result-shop').addEventListener('click', openShopModal);
+  document.getElementById('btn-close-shop').addEventListener('click', () => { SFX.playClick(); document.getElementById('shop-modal').classList.remove('open'); });
+  document.getElementById('btn-pause').addEventListener('click', () => { SFX.playClick(); pauseGame(); });
+  document.getElementById('btn-resume').addEventListener('click', () => { SFX.playClick(); const byBg = G && G._pausedByBg; if (G) G._pausedByBg = false; resumeGame(!!byBg); });
   document.getElementById('btn-restart-from-pause').addEventListener('click', startNewRun);
   document.getElementById('btn-quit-run').addEventListener('click', () => {
     if (G && G.mode === 'endless' && G.elapsed > 10) { document.getElementById('pause-modal').classList.remove('open'); finishRun({ victory: false, reason: 'endless_exit', voluntaryQuit: false }); }
@@ -2751,11 +3400,11 @@
   });
   document.getElementById('btn-result-retry').addEventListener('click', startNewRun);
   document.getElementById('btn-result-home').addEventListener('click', returnToTitle);
-  document.getElementById('opt-sound').addEventListener('click', () => { SAVE.settings.sound = !SAVE.settings.sound; persistSave(); syncSettingsUI(); });
-  document.getElementById('opt-hand').addEventListener('click', () => { SAVE.settings.leftHand = !SAVE.settings.leftHand; persistSave(); syncSettingsUI(); });
-  document.getElementById('opt-shake').addEventListener('click', () => { SAVE.settings.shake = !SAVE.settings.shake; persistSave(); syncSettingsUI(); });
-  document.getElementById('opt-flash').addEventListener('click', () => { SAVE.settings.reduceFlash = !SAVE.settings.reduceFlash; persistSave(); syncSettingsUI(); });
-  document.getElementById('dash-btn').addEventListener('pointerdown', (e) => { e.stopPropagation(); triggerDash(); });
+  document.getElementById('opt-sound').addEventListener('click', () => { SAVE.settings.sound = !SAVE.settings.sound; persistSave(); syncSettingsUI(); if (SAVE.settings.sound) SFX.playClick(); });
+  document.getElementById('opt-hand').addEventListener('click', () => { SAVE.settings.leftHand = !SAVE.settings.leftHand; persistSave(); syncSettingsUI(); SFX.playClick(); });
+  document.getElementById('opt-shake').addEventListener('click', () => { SAVE.settings.shake = !SAVE.settings.shake; persistSave(); syncSettingsUI(); SFX.playClick(); triggerHaptic(15); });
+  document.getElementById('opt-flash').addEventListener('click', () => { SAVE.settings.reduceFlash = !SAVE.settings.reduceFlash; persistSave(); syncSettingsUI(); SFX.playClick(); });
+  document.getElementById('dash-btn').addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); triggerDash(); });
 
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
@@ -2766,17 +3415,29 @@
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+  // Floating Leashed Mobile Virtual Joystick (re-centers gently if thumb drags past radius!)
   canvas.addEventListener('pointerdown', (e) => {
     if (appState !== 'playing') return;
+    e.preventDefault();
     if (e.button === 2) { triggerDash(); return; }
     if (joy.active) return;
     joy.active = true; joy.pointerId = e.pointerId; joy.originX = e.clientX; joy.originY = e.clientY; joy.vecX = 0; joy.vecY = 0;
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!joy.active || e.pointerId !== joy.pointerId) return;
-    const dx = e.clientX - joy.originX, dy = e.clientY - joy.originY, dist = Math.hypot(dx, dy), clamped = Math.min(dist, joy.maxR);
-    joy.vecX = dist > 0.01 ? (dx / dist) * (clamped / joy.maxR) : 0; joy.vecY = dist > 0.01 ? (dy / dist) * (clamped / joy.maxR) : 0;
+    e.preventDefault();
+    let dx = e.clientX - joy.originX, dy = e.clientY - joy.originY, dist = Math.hypot(dx, dy);
+    const leash = joy.maxR * 1.18;
+    if (dist > leash) {
+      const shift = dist - leash;
+      joy.originX += (dx / dist) * shift;
+      joy.originY += (dy / dist) * shift;
+      dx = e.clientX - joy.originX; dy = e.clientY - joy.originY; dist = Math.hypot(dx, dy);
+    }
+    const clamped = Math.min(dist, joy.maxR);
+    joy.vecX = dist > 0.01 ? (dx / dist) * (clamped / joy.maxR) : 0;
+    joy.vecY = dist > 0.01 ? (dy / dist) * (clamped / joy.maxR) : 0;
   });
   function releaseJoy(e) { if (joy.active && e.pointerId === joy.pointerId) { joy.active = false; joy.vecX = 0; joy.vecY = 0; } }
   canvas.addEventListener('pointerup', releaseJoy);
@@ -2805,12 +3466,12 @@
           G.elapsed += dt;
           if (G.mode !== 'endless') {
             G.timeLeft -= dt;
-            if (G.timeLeft <= 60 && !G._warn60) { G._warn60 = true; showCallout('最后 60 秒', true, 2.5); }
+            if (G.timeLeft <= 60 && !G._warn60) { G._warn60 = true; showCallout('FINAL 60 SECONDS!', 'warn', 2.5); }
             if (G.timeLeft <= 0) { G.timeLeft = 0; const cleared = G.player.stageIdx >= 4 && G.player.hearts > 0; finishRun({ victory: cleared, reason: cleared ? 'time_clear' : 'timeout' }); }
           }
           if (appState === 'playing') {
             if (G.comboTimer > 0) { G.comboTimer -= dt; if (G.comboTimer <= 0) G.combo = 0; }
-            updatePlayer(G, dt); updateFishesAndCollisions(G, dt); updateBoss(G, dt);
+            updatePlayer(G, dt); updatePickups(G, dt); updateFishesAndCollisions(G, dt); updateBoss(G, dt);
             updateTimedEvents(G, dt); updateFoodDirector(G, dt); updateEffects(G, dt); updateCamera(G, dt); updateHUD(rawDt);
           }
         }
