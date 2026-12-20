@@ -1,18 +1,42 @@
-const CACHE_NAME = 'big-fish-pwa-v1';
+const CACHE_NAME = 'abyssal-mutation-pwa-v2';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './styles/main.css',
   './manifest.webmanifest',
-  './assets/world_sheet.webp',
-  './assets/hero_boss.webp',
-  './assets/extra_creatures.webp',
-  './assets/bg_shallows.webp',
-  './assets/bg_kelp.webp',
-  './assets/bg_ruins.webp',
+  './src/main.js',
+  './src/config/balance.js',
+  './src/config/biomes.js',
+  './src/config/species.js',
+  './src/config/evolutions.js',
+  './src/config/events.js',
+  './src/core/save.js',
+  './src/core/state.js',
+  './src/core/camera.js',
+  './src/core/input.js',
+  './src/audio/sound.js',
+  './src/systems/world.js',
+  './src/systems/movement.js',
+  './src/systems/combat.js',
+  './src/systems/ai.js',
+  './src/systems/evolution.js',
+  './src/systems/abilities.js',
+  './src/systems/boss.js',
+  './src/systems/events.js',
+  './src/systems/effects.js',
+  './src/render/backdrop.js',
+  './src/render/playerRenderer.js',
+  './src/render/creatureRenderer.js',
+  './src/render/bossRenderer.js',
+  './src/render/worldRenderer.js',
+  './src/ui/hud.js',
+  './src/ui/evoModal.js',
+  './src/ui/codexModal.js',
+  './src/ui/metaModal.js',
+  './src/ui/debugPanel.js',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
-  './assets/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -36,38 +60,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation so game updates propagate online, with full offline fallback
-  if (request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match('./index.html').then((res) => res || caches.match('./')))
-    );
-    return;
-  }
-
-  // Cache-first with background refresh for game sprites, icons, and manifest
+  // 网络优先 + 离线兜底，确保新版本即时生效
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request).then((response) => {
+    fetch(request)
+      .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
         return response;
-      }).catch(() => cached);
-
-      return cached || networkFetch;
-    })
+      })
+      .catch(() => caches.match(request).then((res) => res || caches.match('./index.html')))
   );
 });

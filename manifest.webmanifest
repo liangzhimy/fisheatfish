@@ -1,14 +1,14 @@
 {
-  "name": "Big Fish: Reef to Abyss",
-  "short_name": "Big Fish",
-  "description": "2D underwater survival evolution arcade game — swim, dash, trigger Feeding Frenzy, evolve, and devour the Abyssal Leviathan.",
+  "name": "深海异变 · Abyssal Mutation",
+  "short_name": "深海异变",
+  "description": "2D 竖屏深海吞噬进化轻度 Roguelike：开局一条鱼，吃什么，变什么！",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "orientation": "any",
-  "background_color": "#02549a",
-  "theme_color": "#02549a",
+  "orientation": "portrait",
+  "background_color": "#040814",
+  "theme_color": "#040814",
   "categories": ["games", "entertainment"],
   "icons": [
     {
