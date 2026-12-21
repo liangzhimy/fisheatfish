@@ -1,4 +1,4 @@
-const CACHE_NAME = 'abyssal-mutation-pwa-v2';
+const CACHE_NAME = 'abyssal-mutation-pwa-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,9 @@ const PRECACHE_ASSETS = [
   './src/systems/abilities.js',
   './src/systems/boss.js',
   './src/systems/events.js',
+  './src/systems/oceanElements.js',
   './src/systems/effects.js',
+  './src/render/sprites.js',
   './src/render/backdrop.js',
   './src/render/playerRenderer.js',
   './src/render/creatureRenderer.js',
@@ -34,6 +36,22 @@ const PRECACHE_ASSETS = [
   './src/ui/codexModal.js',
   './src/ui/metaModal.js',
   './src/ui/debugPanel.js',
+  './assets/world_sheet.webp',
+  './assets/hero_boss.webp',
+  './assets/extra_creatures.webp',
+  './assets/gene_creatures.webp',
+  './assets/deep_fish_1.webp',
+  './assets/deep_fish_2.webp',
+  './assets/deep_fish_3.webp',
+  './assets/elite_genes.webp',
+  './assets/hero_mutations.webp',
+  './assets/zone_bosses.webp',
+  './assets/bg_shallows.webp',
+  './assets/bg_kelp.webp',
+  './assets/bg_ruins.webp',
+  './assets/bg_shipwreck.webp',
+  './assets/bg_abyss.webp',
+  './assets/title_logo_abyss.webp',
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/icon-maskable-512.png',
@@ -63,7 +81,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 网络优先 + 离线兜底，确保新版本即时生效
   event.respondWith(
     fetch(request)
       .then((response) => {

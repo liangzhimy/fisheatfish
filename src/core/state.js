@@ -81,7 +81,7 @@ export function getOverbiteMultiplier(player) {
 }
 
 export function canPlayerEatFish(player, fish) {
-  if (fish.untargetable || fish.isLeviathanHazard) return false;
+  if (fish.untargetable || fish.isLeviathanHazard || fish.friendly) return false;
   if (fish.species === 'puffer' && fish.inflated && !hasCombo(player, 'abyssal_maw')) {
     return false;
   }
@@ -91,6 +91,7 @@ export function canPlayerEatFish(player, fish) {
 }
 
 export function isFishPredator(player, fish) {
+  if (fish.friendly) return false;
   if (fish.isLeviathanHazard) return true;
   if (canPlayerEatFish(player, fish)) return false;
   const fishEffectiveLen = fish.len * (fish.shrinkScale ?? 1.0);
@@ -144,6 +145,8 @@ export function createGameState(world, seed) {
     hitFlash: 0,
     slowTimer: 0,
     inkStealthTimer: 0,
+    magnetTimer: 0,
+    surgeTimer: 0,
     evoGlow: 0,
     swimPhase: 0,
     mouthOpen: 0,
@@ -203,6 +206,8 @@ export function createGameState(world, seed) {
     flashColor: '#ffffff',
 
     fishes: [],
+    pickups: [],
+    splashes: [],
     geneOrbs: [],
     whirlpools: [],
     poisonClouds: [],
@@ -212,6 +217,11 @@ export function createGameState(world, seed) {
     particles: [],
     floatTexts: [],
     shockwaves: [],
+
+    // 局内动态悬赏
+    bounty: null,
+    bountyCooldown: 12,
+    pickupSpawnTimer: 9,
 
     // 天敌复仇追踪
     nemesisUid: null,

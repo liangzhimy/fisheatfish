@@ -26,6 +26,7 @@ export function createHudController() {
   const elBossName = document.getElementById('hud-boss-name');
   const elBossFill = document.getElementById('hud-boss-fill');
   const elEventPill = document.getElementById('hud-event-pill');
+  const elBountyPill = document.getElementById('hud-bounty-pill');
   const elDashBtn = document.getElementById('btn-dash');
   const elDashFill = document.getElementById('btn-dash-cd');
 
@@ -148,6 +149,16 @@ export function createHudController() {
         elEventPill.style.borderColor = state.activeEvent.bannerColor;
       } else {
         elEventPill.classList.remove('visible');
+      }
+    }
+
+    // 局内动态小悬赏胶囊
+    if (elBountyPill) {
+      if (state.bounty && !state.activeBoss) {
+        elBountyPill.classList.add('visible');
+        elBountyPill.textContent = `🎯 悬赏：${state.bounty.label} (${state.bounty.progress}/${state.bounty.target})`;
+      } else {
+        elBountyPill.classList.remove('visible');
       }
     }
 

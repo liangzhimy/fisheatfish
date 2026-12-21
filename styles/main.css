@@ -980,3 +980,62 @@ body {
   font-size: 11px;
   cursor: pointer;
 }
+
+/* ================= 手绘标题 Logo 与精灵缩略图 ================= */
+.title-logo-img {
+  display: block;
+  width: min(330px, 84vw);
+  height: auto;
+  margin: 4px auto 0;
+  filter: drop-shadow(0 10px 26px rgba(4, 15, 38, 0.72));
+}
+
+.evo-thumb {
+  width: 78px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.22), rgba(7, 15, 34, 0.75));
+  border: 1px solid rgba(125, 211, 252, 0.25);
+}
+
+.codex-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.codex-thumb {
+  width: 68px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 50%, rgba(14, 116, 144, 0.26), rgba(7, 15, 34, 0.82));
+  border: 1px solid rgba(125, 211, 252, 0.2);
+}
+
+.codex-thumb.silhouette {
+  filter: brightness(0.08) contrast(1.5) drop-shadow(0 0 3px rgba(56, 248, 255, 0.4));
+}
+
+.codex-body {
+  flex: 1;
+  min-width: 0;
+}
+
+#hud-bounty-pill {
+  display: none;
+  align-self: center;
+  background: rgba(9, 20, 44, 0.86);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+#hud-bounty-pill.visible {
+  display: inline-block;
+}
+

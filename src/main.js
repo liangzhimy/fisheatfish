@@ -13,6 +13,7 @@ import { updateAbilities } from './systems/abilities.js';
 import { applyEvolutionChoice } from './systems/evolution.js';
 import { updateBossSystem } from './systems/boss.js';
 import { updateOceanEvents } from './systems/events.js';
+import { updateOceanElements } from './systems/oceanElements.js';
 import { updateEffects, showBanner } from './systems/effects.js';
 import { renderGameWorld } from './render/worldRenderer.js';
 import { createHudController } from './ui/hud.js';
@@ -327,6 +328,7 @@ function frame(ts) {
         updateAbilities(G, rawDt);
         updateBossSystem(G, rawDt);
         updateOceanEvents(G, rawDt);
+        updateOceanElements(G, rawDt);
         updateEffects(G, rawDt);
         updateCamera(G, rawDt, viewW, viewH);
 

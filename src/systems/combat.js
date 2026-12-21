@@ -4,7 +4,7 @@
 import { BALANCE } from '../config/balance.js';
 import { getBiomeAtY } from '../config/biomes.js';
 import { SPECIES } from '../config/species.js';
-import { ARCHETYPES } from '../config/evolutions.js';
+import { ARCHETYPES, ARCHETYPE_IDS } from '../config/evolutions.js';
 import {
   getAbilityLevel,
   hasCombo,
@@ -28,6 +28,7 @@ import {
   spawnLightningArc,
   triggerFlash,
 } from './effects.js';
+import { advanceBounty } from './oceanElements.js';
 import { SFX } from '../audio/sound.js';
 
 export function grantExp(state, rawExp) {
@@ -56,6 +57,7 @@ export function grantExp(state, rawExp) {
       addFloatText(state, p.x, p.y - 54, '+1 生命恢复', '#fb7185', 19);
     }
     state.pendingLevelUps += 1;
+    state.splashes.push({ x: p.x, y: p.y, size: 150, kind: 'swirl', life: 0.42, maxLife: 0.42 });
     spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 2.2, '#fde047', 5);
     spawnBurst(state, p.x, p.y, '#fde047', 22, 220, 5);
   }
@@ -84,6 +86,7 @@ export function consumeFish(state, fish, source = 'bite') {
   if (state.combo === BALANCE.FRENZY_COMBO_REQ && p.frenzyTimer <= 0) {
     p.frenzyTimer = frenzyDur;
     p.dashCd = 0;
+    advanceBounty(state, 'combo', 1);
     SFX.playFrenzy();
     triggerHaptic([20, 25, 35]);
     showBanner(state, '🔥 暴食狂潮！', '吞噬上限与速度暴涨 · 得分 ×2.5', '#fde047', 2.2);
@@ -104,21 +107,44 @@ export function consumeFish(state, fish, source = 'bite') {
 
   state.score += pts;
   state.eatenCount += 1;
+  advanceBounty(state, 'eat_any', 1);
   const gainedExp = grantExp(state, sp.exp * (isRevenge ? 1.5 : 1.0));
+
+  // 手绘水花溅射
+  state.splashes.push({
+    x: fish.x,
+    y: fish.y,
+    size: 62 + fish.len * 18,
+    kind: 'splash',
+    life: 0.34,
+    maxLife: 0.34,
+  });
 
   // 3. 图鉴标记
   markSpeciesCodex(fish.species, 'seen');
   markSpeciesCodex(fish.species, 'eaten');
 
-  // 4. 基因掉落（吃什么变什么核心反馈！）
+  // 4. 基因掉落（基础 +1 / 深海精英 +2 / 基因潮汐再翻倍！）
   if (sp.gene) {
-    const geneCount = state.activeEvent?.id === 'gene_tide' ? 2 : 1;
+    advanceBounty(state, 'eat_gene', 1);
+    const baseAmt = sp.geneAmount || 1;
+    const geneCount = state.activeEvent?.id === 'gene_tide' ? baseAmt * 2 : baseAmt;
     spawnGeneOrb(state, fish.x, fish.y, sp.gene, geneCount);
+  }
+
+  // 奇遇黄金锦鲤额外奖励结晶与随机基因球
+  if (fish.species === 'golden_koi') {
+    state.crystalsEarned += sp.crystals || 8;
+    const randGene = ARCHETYPE_IDS[Math.floor(state.rng() * ARCHETYPE_IDS.length)];
+    spawnGeneOrb(state, fish.x, fish.y, randGene, 1);
+    addFloatText(state, fish.x, fish.y - 38, `✨ 黄金锦鲤 +${sp.crystals}💎!`, '#fde047', 24);
+    spawnShockwave(state, fish.x, fish.y, 180, '#fde047', 5);
   }
 
   // 5. 食物链逆袭反杀反馈
   if (isRevenge) {
     state.revengeKills += 1;
+    advanceBounty(state, 'revenge', 1);
     if (fish.uid === state.nemesisUid) {
       state.nemesisUid = null;
       state.nemesisSpecies = null;

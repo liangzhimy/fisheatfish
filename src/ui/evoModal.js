@@ -1,8 +1,9 @@
 /**
- * 竖屏随机三选一进化弹窗：支持基因共鸣高亮、隐藏组合金色传说卡与突变重塑刷新
+ * 竖屏随机三选一进化弹窗：内嵌手绘进化形态实时缩略图 + 基因共鸣高亮 + 隐藏组合金色传说卡
  */
 import { ARCHETYPES } from '../config/evolutions.js';
 import { rollEvolutionChoices } from '../systems/evolution.js';
+import { getHeroSpriteRef, drawSpriteThumb } from '../render/sprites.js';
 import { SFX } from '../audio/sound.js';
 
 export function createEvoModalController(onSelectChoice) {
@@ -18,7 +19,6 @@ export function createEvoModalController(onSelectChoice) {
     elCards.innerHTML = '';
     const p = state.player;
 
-    // 顶部提示当前最高基因倾向
     let topArch = null;
     let topVal = 0;
     for (const [id, val] of Object.entries(p.genes)) {
@@ -47,15 +47,18 @@ export function createEvoModalController(onSelectChoice) {
       card.type = 'button';
       card.className = 'evo-card';
 
+      let previewArch = null;
+
       if (choice.kind === 'combo') {
         const c = choice.combo;
+        previewArch = c.pair[0];
         card.classList.add('evo-card-combo');
         card.style.setProperty('--card-accent', c.color);
         card.innerHTML = `
           <div class="evo-card-head">
-            <span class="evo-icon">${c.icon}</span>
+            <canvas class="evo-thumb" width="112" height="72"></canvas>
             <div class="evo-title-col">
-              <div class="evo-name">${c.name}</div>
+              <div class="evo-name">${c.icon} ${c.name}</div>
               <div class="evo-tags">
                 <span class="evo-tag mythic">🌟 隐藏组合觉醒</span>
                 <span class="evo-tag">${ARCHETYPES[c.pair[0]].name} + ${ARCHETYPES[c.pair[1]].name}</span>
@@ -68,13 +71,14 @@ export function createEvoModalController(onSelectChoice) {
       } else if (choice.kind === 'ability') {
         const ab = choice.ability;
         const arch = ARCHETYPES[ab.archetype];
+        previewArch = ab.archetype;
         card.style.setProperty('--card-accent', arch.color);
         if (choice.geneMatch) card.classList.add('evo-card-match');
         card.innerHTML = `
           <div class="evo-card-head">
-            <span class="evo-icon">${ab.icon}</span>
+            <canvas class="evo-thumb" width="112" height="72"></canvas>
             <div class="evo-title-col">
-              <div class="evo-name">${ab.name} <span class="evo-lv">Lv.${choice.nextLv}</span></div>
+              <div class="evo-name">${ab.icon} ${ab.name} <span class="evo-lv">Lv.${choice.nextLv}</span></div>
               <div class="evo-tags">
                 <span class="evo-tag" style="color:${arch.color};border-color:${arch.color}66">${arch.icon} ${arch.name}</span>
                 ${choice.geneMatch ? '<span class="evo-tag match">🧬 基因共鸣 ↑</span>' : ''}
@@ -88,15 +92,20 @@ export function createEvoModalController(onSelectChoice) {
         card.style.setProperty('--card-accent', '#fde047');
         card.innerHTML = `
           <div class="evo-card-head">
-            <span class="evo-icon">${choice.icon}</span>
+            <canvas class="evo-thumb" width="112" height="72"></canvas>
             <div class="evo-title-col">
-              <div class="evo-name">${choice.name}</div>
+              <div class="evo-name">${choice.icon} ${choice.name}</div>
               <div class="evo-tags"><span class="evo-tag mythic">终极强化</span></div>
             </div>
           </div>
           <div class="evo-stat">${choice.shortStat}</div>
           <div class="evo-desc">${choice.desc}</div>
         `;
+      }
+
+      const thumbCanvas = card.querySelector('.evo-thumb');
+      if (thumbCanvas) {
+        drawSpriteThumb(thumbCanvas, getHeroSpriteRef(p, previewArch));
       }
 
       card.addEventListener('click', () => {

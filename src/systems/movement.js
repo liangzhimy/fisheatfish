@@ -98,6 +98,7 @@ export function updatePlayerMovement(state, dt, moveVec) {
   let speedMult = 1.0 + voltLv * 0.1;
   if (p.slowTimer > 0) speedMult *= 0.65;
   if (p.frenzyTimer > 0) speedMult *= BALANCE.FRENZY_SPEED_MULT;
+  if (p.surgeTimer > 0) speedMult *= 1.30;
   if (p.inkStealthTimer > 0) speedMult *= 1.24;
   if (state.activeEvent?.id === 'current_surge') speedMult *= 1.32;
 

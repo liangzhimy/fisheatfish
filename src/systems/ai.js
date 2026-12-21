@@ -44,6 +44,7 @@ export function makeFish(speciesId, x, y, extra = {}) {
     poisonTimer: 0,
     poisonTick: 0,
     wasPredator: false,
+    friendly: Boolean(sp.friendly),
     dead: false,
     ...extra,
   };
@@ -61,29 +62,27 @@ function pickWeighted(pool, rng) {
 }
 
 /**
- * 开局生态铺设：3 秒内面前必有一群美味银鱼 + 2 只可吞基因生物，保证 15~20s 触发首次进化！
+ * 开局生态铺设：3 秒内面前必有一群美味银鱼 + 小丑鱼 + 2 只可吞基因生物 + 1 只友好引路海龟！
  */
 export function populateInitialEcosystem(state) {
   const p = state.player;
-  // 玩家前方与下方立刻刷出一群荧光银鱼
-  for (let i = 0; i < 9; i++) {
-    const ang = (i / 9) * Math.PI * 2;
-    const dist = 120 + (i % 3) * 65;
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const dist = 115 + (i % 3) * 60;
     state.fishes.push(
-      makeFish('sardine', p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist + 40)
+      makeFish('sardine', p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist + 45)
     );
   }
-  // 紧邻 2 只浅海易吃基因生物（狂暴食人鱼 + 刺甲河豚），让玩家 10 秒内体验“吃什么变什么”
-  state.fishes.push(makeFish('piranha', p.x + 175, p.y + 80, { len: 0.86 }));
-  state.fishes.push(makeFish('puffer', p.x - 185, p.y + 110, { len: 0.88, inflated: false, inflateTimer: 4.5 }));
+  state.fishes.push(makeFish('piranha', p.x + 170, p.y + 85, { len: 0.85 }));
+  state.fishes.push(makeFish('puffer', p.x - 180, p.y + 115, { len: 0.86, inflated: false, inflateTimer: 4.5 }));
   state.fishes.push(makeFish('clownfish', p.x + 110, p.y + 185, { len: 0.78 }));
-  state.fishes.push(makeFish('clownfish', p.x - 95, p.y + 210, { len: 0.80 }));
-  // 稍下方放一只中型绯红鲷鱼作为首个“未来反杀目标”
+  state.fishes.push(makeFish('yellowtail', p.x - 105, p.y + 215, { len: 0.86 }));
+  state.fishes.push(makeFish('sea_turtle', p.x + 210, p.y + 270));
   state.fishes.push(makeFish('snapper', p.x + 40, p.y + 420));
 }
 
 /**
- * 动态刷怪导演：围绕玩家当前深度与视野边缘智能补怪
+ * 动态刷怪导演：围绕玩家当前深度与视野边缘智能补怪（含 20 普通鱼 + 6 基础基因 + 6 深海精英基因 + 黄金锦鲤/引路海龟）
  */
 export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
   state.spawnTimer -= dt;
@@ -91,15 +90,14 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
 
   const isFeast = state.activeEvent?.id === 'fish_feast';
   const isGeneTide = state.activeEvent?.id === 'gene_tide';
-  state.spawnTimer = isFeast ? 0.35 : 0.65;
+  state.spawnTimer = isFeast ? 0.35 : 0.62;
 
   const p = state.player;
   const visW = viewW / camScale;
   const visH = viewH / camScale;
 
-  // 清理远离视野的普通鱼（保留天敌记忆）
-  const despawnDistY = visH * 1.45 + 650;
-  const despawnDistX = visW * 1.45 + 650;
+  const despawnDistY = visH * 1.45 + 680;
+  const despawnDistX = visW * 1.45 + 680;
   for (let i = state.fishes.length - 1; i >= 0; i--) {
     const f = state.fishes[i];
     if (f.dead) {
@@ -114,19 +112,19 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
   const maxCap = isFeast ? BALANCE.MAX_FISH_ALIVE + 18 : BALANCE.MAX_FISH_ALIVE;
   if (state.fishes.length >= maxCap) return;
 
-  // 统计当前视野附近的可吞噬猎物数与基因生物数
   let edibleNear = 0;
   let geneNear = 0;
   let predatorNear = 0;
+  let hasWonderNear = false;
   for (const f of state.fishes) {
-    if (Math.abs(f.y - p.y) < visH * 0.9 && Math.abs(f.x - p.x) < visW * 0.9) {
+    if (Math.abs(f.y - p.y) < visH * 0.95 && Math.abs(f.x - p.x) < visW * 0.95) {
       if (canPlayerEatFish(p, f)) edibleNear++;
       if (SPECIES[f.species]?.gene) geneNear++;
       if (isFishPredator(p, f)) predatorNear++;
+      if (SPECIES[f.species]?.category === 'wonder') hasWonderNear = true;
     }
   }
 
-  // 在视野外围上下左右生成目标点
   const spawnCount = isFeast ? 4 : 2;
   const geneDropMult = getMetaValue('geneDrop') || 1.0;
 
@@ -136,11 +134,10 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
     const edge = state.rng();
     let sx = p.x;
     let sy = p.y;
-    if (edge < 0.35) {
-      // 下方深处刷出最多，鼓励向下探索
+    if (edge < 0.36) {
       sy = p.y + visH * (0.55 + state.rng() * 0.35);
       sx = p.x + (state.rng() - 0.5) * visW * 1.3;
-    } else if (edge < 0.6) {
+    } else if (edge < 0.60) {
       sy = p.y - visH * (0.55 + state.rng() * 0.3);
       sx = p.x + (state.rng() - 0.5) * visW * 1.3;
     } else {
@@ -155,24 +152,29 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
     const biome = getBiomeAtY(sy);
     let speciesId;
 
-    // 1. 保底可吞食物（绝不让玩家卡成长）
+    // 1. 保底可吞食物
     if (edibleNear < 7 || isFeast) {
       const edibleCandidates = biome.normalPool.filter(
         (item) => SPECIES[item.id].len * BALANCE.EAT_RATIO <= p.len * 1.08
       );
-      if (edibleCandidates.length > 0) {
-        speciesId = pickWeighted(edibleCandidates, state.rng);
-      } else {
-        speciesId = 'sardine';
-      }
+      speciesId = edibleCandidates.length > 0 ? pickWeighted(edibleCandidates, state.rng) : 'sardine';
       edibleNear++;
     }
-    // 2. 基因生物刷新（吃什么变什么核心频率）
-    else if (geneNear < (isGeneTide ? 8 : 4) && state.rng() < (isGeneTide ? 0.68 : 0.34 * geneDropMult)) {
-      speciesId = pickWeighted(biome.genePool, state.rng);
+    // 2. 奇遇生物（黄金锦鲤 / 引路海龟）
+    else if (!hasWonderNear && state.rng() < 0.09) {
+      speciesId = state.rng() < 0.58 ? 'golden_koi' : 'sea_turtle';
+      hasWonderNear = true;
+    }
+    // 3. 基因生物（中深层有概率刷出 +2 基因深海精英！）
+    else if (geneNear < (isGeneTide ? 9 : 5) && state.rng() < (isGeneTide ? 0.72 : 0.38 * geneDropMult)) {
+      if (biome.index >= 1 && biome.eliteGenePool && state.rng() < (biome.index >= 2 ? 0.45 : 0.22)) {
+        speciesId = pickWeighted(biome.eliteGenePool, state.rng);
+      } else {
+        speciesId = pickWeighted(biome.genePool, state.rng);
+      }
       geneNear++;
     }
-    // 3. 压迫感天敌刷新（维持紧张感与反杀目标）
+    // 4. 压迫感天敌
     else if (predatorNear < 4 && state.elapsed > 18 && state.rng() < 0.26) {
       speciesId = pickWeighted(biome.predatorPool, state.rng);
       predatorNear++;
@@ -181,7 +183,6 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
     }
 
     const sp = SPECIES[speciesId];
-    // 群居鱼成小群刷出，爽感倍增
     if (sp.behavior === 'school' && state.fishes.length + 3 <= maxCap) {
       const groupSize = isFeast ? 5 : 3;
       for (let g = 0; g < groupSize; g++) {
@@ -194,7 +195,6 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
         );
       }
     } else {
-      // 若基因生物体型比当前玩家过大，在浅海略微缩放以便玩家有机会吞噬
       const extra = {};
       if (sp.gene && biome.index === 0 && sp.len > p.len * 1.15 && p.level <= 3) {
         extra.len = p.len * 0.88;
@@ -205,7 +205,7 @@ export function updateSpawnDirector(state, dt, viewW, viewH, camScale) {
 }
 
 /**
- * 更新所有海洋生物的 AI、状态异常（麻痹/剧毒）、与玩家吞噬/受击碰撞
+ * 更新所有海洋生物的 AI、状态异常（麻痹/剧毒）、磁吸能量球与玩家吞噬/受击碰撞
  */
 export function updateFishesAndCollisions(state, dt) {
   const p = state.player;
@@ -222,7 +222,6 @@ export function updateFishesAndCollisions(state, dt) {
   const mX1 = p.x + Math.cos(p.angle) * mouthOffset;
   const mY1 = p.y + Math.sin(p.angle) * mouthOffset;
 
-  // 检查玩家是否在墨云隐身中
   let playerHidden = p.inkStealthTimer > 0;
   if (!playerHidden) {
     for (const ink of state.inkClouds) {
@@ -252,7 +251,6 @@ export function updateFishesAndCollisions(state, dt) {
     f.anim += dt;
     if (f.stunTimer > 0) f.stunTimer = Math.max(0, f.stunTimer - dt);
 
-    // 剧毒持续腐蚀缩水（剧毒流消耗反杀的核心！）
     if (f.poisonTimer > 0) {
       f.poisonTimer = Math.max(0, f.poisonTimer - dt);
       const shrinkRate = 0.085 + neuroLv * 0.045;
@@ -264,7 +262,6 @@ export function updateFishesAndCollisions(state, dt) {
       }
     }
 
-    // 刺甲河豚周期膨胀/收缩
     if (sp.behavior === 'puffer') {
       f.inflateTimer -= dt;
       if (f.inflateTimer <= 0) {
@@ -281,8 +278,38 @@ export function updateFishesAndCollisions(state, dt) {
       markSpeciesCodex(f.species, 'seen');
     }
 
+    // 友好引路海龟：悠闲游向附近最近的珍珠蚌或沉船宝箱
+    if (sp.behavior === 'turtle') {
+      let target = null;
+      let bestD2 = Infinity;
+      for (const c of state.world.clams) {
+        if (c.cooldown > 0) continue;
+        const d2 = distSq(f.x, f.y, c.x, c.y);
+        if (d2 < bestD2) { bestD2 = d2; target = c; }
+      }
+      for (const ch of state.world.chests) {
+        if (ch.opened) continue;
+        const d2 = distSq(f.x, f.y, ch.x, ch.y);
+        if (d2 < bestD2) { bestD2 = d2; target = ch; }
+      }
+      if (target && bestD2 > 95 * 95) {
+        const ang = Math.atan2(target.y - f.y, target.x - f.x);
+        f.angle += clamp(angleDiff(f.angle, ang), -dt * 1.8, dt * 1.8);
+        f.x += Math.cos(f.angle) * sp.speed * dt;
+        f.y = clamp(f.y + Math.sin(f.angle) * sp.speed * dt, BALANCE.SURFACE_Y + 90, BALANCE.WORLD_H - 160);
+      }
+      continue;
+    }
+
     const edible = canPlayerEatFish(p, f);
     const predator = isFishPredator(p, f);
+
+    // 磁吸能量球超强聚怪
+    if (p.magnetTimer > 0 && edible && distToP < 360 && distToP > 12) {
+      const pull = 340 * (1 - distToP / 360);
+      f.x += (dxToP / distToP) * pull * dt;
+      f.y += (dyToP / distToP) * pull * dt;
+    }
 
     // 记录曾经威胁过玩家的天敌，成长后可触发【食物链逆袭】高光！
     if (predator && distToP < 360) {
