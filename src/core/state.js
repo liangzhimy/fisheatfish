@@ -69,15 +69,15 @@ export function getDominantArchetype(player) {
 }
 
 /**
- * 玩家当前吞噬体型上限加成（暴食流利齿 + 暴食模式 + 深渊巨口隐藏组合）
+ * 玩家当前吞噬体型上限加成（暴食流利齿 + 暴食模式 + 深渊巨口隐藏组合，受硬上限约束）
  */
 export function getOverbiteMultiplier(player) {
   let mult = 1.0;
   const teethLv = getAbilityLevel(player, 'sharp_teeth');
-  if (teethLv > 0) mult += teethLv * 0.12;
+  if (teethLv > 0) mult += teethLv * 0.08;
   if (player.frenzyTimer > 0) mult += BALANCE.FRENZY_OVERBITE_BONUS;
-  if (hasCombo(player, 'abyssal_maw')) mult += 0.25;
-  return mult;
+  if (hasCombo(player, 'abyssal_maw')) mult += 0.16;
+  return Math.min(BALANCE.MAX_OVERBITE_MULT, mult);
 }
 
 export function canPlayerEatFish(player, fish) {
@@ -98,24 +98,38 @@ export function isFishPredator(player, fish) {
   return fishEffectiveLen >= player.len * BALANCE.PREDATOR_RATIO;
 }
 
+/**
+ * 累计经验门槛：Lv.1~13 查表，超出 Lv.13 按几何增量（×1.25）平滑封顶，杜绝后期等级爆炸
+ */
 export function getExpForLevel(lv) {
   const arr = BALANCE.LEVEL_EXP;
+  if (lv <= 1) return arr[0];
   if (lv <= arr.length) return arr[lv - 1];
-  const last = arr[arr.length - 1];
-  return last + (lv - arr.length) * 520;
+  let total = arr[arr.length - 1];
+  let step = arr[arr.length - 1] - arr[arr.length - 2];
+  const growth = BALANCE.EXP_TAIL_GROWTH || 1.25;
+  for (let i = arr.length; i < lv; i++) {
+    step = Math.round(step * growth);
+    total += step;
+  }
+  return total;
 }
 
-export function getLenForLevel(lv, startMult = 1.0) {
+export function getLevelExpStep(lv) {
+  return Math.max(100, getExpForLevel(lv + 1) - getExpForLevel(lv));
+}
+
+export function getLenForLevel(lv, startSizeBonus = 0) {
   const arr = BALANCE.LEVEL_LEN;
   const base =
     lv <= arr.length
       ? arr[lv - 1]
-      : Math.min(BALANCE.MAX_PLAYER_LEN, arr[arr.length - 1] + (lv - arr.length) * 0.45);
-  return Math.min(BALANCE.MAX_PLAYER_LEN, base * startMult);
+      : Math.min(BALANCE.MAX_PLAYER_LEN, arr[arr.length - 1] + (lv - arr.length) * 0.28);
+  return Math.min(BALANCE.MAX_PLAYER_LEN, base + startSizeBonus);
 }
 
 export function createGameState(world, seed) {
-  const startSizeMult = getMetaValue('startSize') || 1.0;
+  const startSizeBonus = getMetaValue('startSize') || 0;
   const bonusHp = getMetaValue('maxHp') || 0;
   const rerolls = getMetaValue('rerolls') || 0;
 
@@ -135,9 +149,9 @@ export function createGameState(world, seed) {
     angle: 0,
     level: 1,
     exp: 0,
-    len: getLenForLevel(1, startSizeMult),
-    targetLen: getLenForLevel(1, startSizeMult),
-    startSizeMult,
+    len: getLenForLevel(1, startSizeBonus),
+    targetLen: getLenForLevel(1, startSizeBonus),
+    startSizeBonus,
 
     hp: BALANCE.BASE_MAX_HP + bonusHp,
     maxHp: BALANCE.BASE_MAX_HP + bonusHp,
@@ -155,9 +169,12 @@ export function createGameState(world, seed) {
     // 冲刺
     dashTimer: 0,
     dashCd: 0,
+    dashMaxCd: BALANCE.DASH_COOLDOWN,
 
     // 连吃暴食
     frenzyTimer: 0,
+    frenzyCooldown: 0,
+    frenzyBonusUsed: 0,
     frenzyMax: BALANCE.FRENZY_DURATION + (getMetaValue('frenzyDur') || 0),
 
     // 基因 & 进化构筑
@@ -174,6 +191,8 @@ export function createGameState(world, seed) {
     poisonTimer: 0,
     spikeTimer: 0,
     voltOrbTimer: 0,
+    chainLightningCd: 0,
+    tentacleChainCd: 0,
     tentacles: [], // 运行时动态触手数组
     godMode: false,
   };
@@ -220,8 +239,8 @@ export function createGameState(world, seed) {
 
     // 局内动态悬赏
     bounty: null,
-    bountyCooldown: 12,
-    pickupSpawnTimer: 9,
+    bountyCooldown: 16,
+    pickupSpawnTimer: 18,
 
     // 天敌复仇追踪
     nemesisUid: null,
@@ -236,8 +255,8 @@ export function createGameState(world, seed) {
 
     // 随机事件状态
     activeEvent: null,
-    nextEventTimer: 52,
-    abyssalHunter: null, // 深渊巨兽追杀事件中的不可吃巨影
+    nextEventTimer: 58,
+    abyssalHunter: null,
 
     // 节奏与导演控制
     lastBiomeId: 'sunlit',

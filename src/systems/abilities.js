@@ -1,7 +1,10 @@
 /**
  * 六大进化流派（18 项基础能力）+ 6 种隐藏组合的实时技能结算引擎
- * 全部围绕「竖屏单手自动触发」设计，爽感清晰且差异鲜明。
+ * - 技能射程与体长联动，保证从浅海到深渊体验一致；
+ * - 修复触手目标去重与毒雾伤害系数未生效问题；
+ * - 为全部六大流派提供清晰公平的 Boss 战协同交互。
  */
+import { BALANCE } from '../config/balance.js';
 import {
   getAbilityLevel,
   hasCombo,
@@ -15,6 +18,7 @@ import {
   triggerChainLightningFrom,
   triggerStormArmorBlast,
 } from './combat.js';
+import { damageBoss } from './boss.js';
 import {
   spawnBurst,
   spawnShockwave,
@@ -26,6 +30,12 @@ import { SFX } from '../audio/sound.js';
 export function updateAbilities(state, dt) {
   const p = state.player;
   const pPx = lenToPx(p.len);
+  const sizeScale = 1 + (p.len - 1) * 0.08;
+  const boss = state.activeBoss;
+  const bossR = boss ? lenToPx(boss.len) * 0.38 : 0;
+
+  if (p.chainLightningCd > 0) p.chainLightningCd = Math.max(0, p.chainLightningCd - dt);
+  if (p.tentacleChainCd > 0) p.tentacleChainCd = Math.max(0, p.tentacleChainCd - dt);
 
   // ================= 1. 🛡️ 荆棘流：再生骨盾 & 尖刺齐射 & 剧毒荆棘/雷电装甲 =================
   const shieldLv = getAbilityLevel(p, 'bio_shield');
@@ -42,16 +52,17 @@ export function updateAbilities(state, dt) {
   if (spikeLv > 0) {
     p.spikeTimer -= dt;
     if (p.spikeTimer <= 0) {
-      p.spikeTimer = Math.max(1.8, 3.6 - spikeLv * 0.55);
+      p.spikeTimer = Math.max(2.2, 4.0 - spikeLv * 0.55);
       const count = 4 + spikeLv * 2;
       const toxicThorns = hasCombo(p, 'toxic_thorns');
+      const spkSpeed = 420 * sizeScale;
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2 + p.angle;
         state.spikes.push({
           x: p.x + Math.cos(ang) * pPx * 0.4,
           y: p.y + Math.sin(ang) * pPx * 0.4,
-          vx: Math.cos(ang) * 440,
-          vy: Math.sin(ang) * 440,
+          vx: Math.cos(ang) * spkSpeed,
+          vy: Math.sin(ang) * spkSpeed,
           angle: ang,
           life: 0.72,
           toxic: toxicThorns,
@@ -59,7 +70,7 @@ export function updateAbilities(state, dt) {
       }
       SFX.playThornBurst();
       if (hasCombo(p, 'storm_armor')) {
-        triggerChainLightningFrom(state, p.x, p.y, 3, 280);
+        triggerChainLightningFrom(state, p.x, p.y, 2, pPx * 0.9 + 180);
       }
     }
   }
@@ -78,24 +89,28 @@ export function updateAbilities(state, dt) {
     let hit = false;
     for (let j = state.fishes.length - 1; j >= 0; j--) {
       const f = state.fishes[j];
-      if (f.dead || f.isLeviathanHazard) continue;
+      if (f.dead || f.isLeviathanHazard || f.friendly) continue;
       const hitR = lenToPx(f.len * f.shrinkScale) * 0.42 + 12;
       if (distSq(spk.x, spk.y, f.x, f.y) < hitR * hitR) {
-        f.stunTimer = Math.max(f.stunTimer, 1.3);
-        f.shrinkScale = Math.max(0.5, f.shrinkScale - (spk.toxic ? 0.22 : 0.14));
+        f.stunTimer = Math.max(f.stunTimer, 1.0);
+        f.shrinkScale = Math.max(
+          BALANCE.MIN_SHRINK_SCALE,
+          f.shrinkScale - (spk.toxic ? 0.16 : 0.10)
+        );
         if (spk.toxic) {
-          f.poisonTimer = Math.max(f.poisonTimer, 4.5);
+          f.poisonTimer = Math.max(f.poisonTimer, 3.8);
+          f.poisonStrength = Math.max(f.poisonStrength || 0, 0.085);
           state.poisonClouds.push({
             x: f.x,
             y: f.y,
-            r: 82,
-            life: 2.8,
-            maxLife: 2.8,
-            damageRate: 0.14,
+            r: 68 * sizeScale,
+            life: 2.5,
+            maxLife: 2.5,
+            damageRate: 0.085,
           });
         }
         spawnBurst(state, spk.x, spk.y, spk.toxic ? '#a3e635' : '#facc15', 5, 110, 3);
-        if (canPlayerEatFish(p, f) && f.len * f.shrinkScale <= p.len * 0.85) {
+        if (canPlayerEatFish(p, f) && f.len * f.shrinkScale <= p.len * 0.72) {
           f.dead = true;
           consumeFish(state, f, 'spike');
           state.fishes.splice(j, 1);
@@ -112,40 +127,54 @@ export function updateAbilities(state, dt) {
   if (staticLv > 0) {
     p.staticTimer -= dt;
     if (p.staticTimer <= 0) {
-      p.staticTimer = Math.max(1.5, 3.2 - staticLv * 0.5);
-      const radius = pPx * 1.45 + 115 + staticLv * 45;
+      p.staticTimer = Math.max(2.35, 3.8 - staticLv * 0.45);
+      const radius = pPx * 1.35 + 100 + staticLv * 32;
       spawnShockwave(state, p.x, p.y, radius, '#38f8ff', 4);
       let zapped = 0;
+      const stunDur = 0.85 + staticLv * 0.25;
       for (const f of state.fishes) {
-        if (f.dead || f.isLeviathanHazard) continue;
+        if (f.dead || f.isLeviathanHazard || f.friendly) continue;
         if (distSq(p.x, p.y, f.x, f.y) <= radius * radius) {
-          f.stunTimer = Math.max(f.stunTimer, 1.2 + staticLv * 0.4);
-          f.shrinkScale = Math.max(0.56, f.shrinkScale - 0.08 * staticLv);
+          f.stunTimer = Math.max(f.stunTimer, stunDur);
+          f.shrinkScale = Math.max(BALANCE.MIN_SHRINK_SCALE, f.shrinkScale - 0.06 * staticLv);
           if (zapped < 5) spawnLightningArc(state, p.x, p.y, f.x, f.y, '#38f8ff');
           zapped++;
+        }
+      }
+      // 雷电流 Boss 交互：破绽期内电击直接造成伤害，游弋期小幅加快其蓄力节奏
+      if (boss && distSq(p.x, p.y, boss.x, boss.y) <= (radius + bossR) ** 2) {
+        spawnLightningArc(state, p.x, p.y, boss.x, boss.y, '#38f8ff');
+        zapped++;
+        if (boss.state === 'vulnerable' && boss.hitCooldown <= 0) {
+          damageBoss(state, boss, 1);
+        } else if (boss.state === 'stalk') {
+          boss.stateTimer = Math.max(0.15, boss.stateTimer - 0.35);
         }
       }
       if (zapped > 0) SFX.playLightning();
     }
   }
 
-  // 雷霆尾流：冲刺期间持续电晕身后追兵
+  // 雷霆尾流：冲刺期间身后电链晕眩追兵
   const voltLv = getAbilityLevel(p, 'volt_surge');
   if (voltLv > 0 && p.dashTimer > 0) {
     p.voltOrbTimer -= dt;
     if (p.voltOrbTimer <= 0) {
-      p.voltOrbTimer = 0.12;
-      triggerChainLightningFrom(state, p.x, p.y, 1 + voltLv, 170);
+      p.voltOrbTimer = 0.18;
+      const bounces = 1 + Math.ceil(voltLv / 2);
+      triggerChainLightningFrom(state, p.x, p.y, bounces, pPx * 0.8 + 140);
     }
   }
 
-  // ================= 3. 🐙 触手流：自动抓取触手 + 雷电触手 + 多口巨妖 =================
+  // ================= 3. 🐙 触手流：独立目标抓取触手 + 雷电触手 + 多口巨妖 =================
   const tentacleLv = getAbilityLevel(p, 'grab_tentacles');
   if (tentacleLv > 0 && p.tentacles.length > 0) {
     const bindLv = getAbilityLevel(p, 'sucker_bind');
     const isThunderTentacle = hasCombo(p, 'thunder_tentacle');
     const isHydraKraken = hasCombo(p, 'hydra_kraken');
-    const baseRange = (pPx * 1.5 + 115) * (1 + bindLv * 0.24) * (isHydraKraken ? 1.45 : 1.0);
+    const baseRange =
+      (pPx * 1.32 + 95) * (1 + bindLv * 0.16) * (isHydraKraken ? 1.25 : 1.0);
+    const claimedUids = new Set();
 
     for (const t of p.tentacles) {
       t.phase += dt * 4.5;
@@ -153,11 +182,29 @@ export function updateAbilities(state, dt) {
       const restX = p.x + Math.cos(anchorAng) * (pPx * 0.85 + 24) + Math.sin(t.phase) * 14;
       const restY = p.y + Math.sin(anchorAng) * (pPx * 0.85 + 24) + Math.cos(t.phase) * 14;
 
-      // 寻找范围内猎物（多口巨妖/吸盘缠绕也可攻击大型敌人）
+      // 优先检查破绽期 Boss（触手流远程鞭击 Boss）
+      if (
+        boss &&
+        boss.state === 'vulnerable' &&
+        distSq(p.x, p.y, boss.x, boss.y) < (baseRange + bossR) ** 2
+      ) {
+        t.tipX = lerp(t.tipX, boss.x, Math.min(1, dt * 14));
+        t.tipY = lerp(t.tipY, boss.y, Math.min(1, dt * 14));
+        if (
+          boss.hitCooldown <= 0 &&
+          distSq(t.tipX, t.tipY, boss.x, boss.y) < (bossR + 36) ** 2
+        ) {
+          damageBoss(state, boss, 1);
+          spawnBurst(state, boss.x, boss.y, '#e879f9', 10, 160, 4);
+        }
+        continue;
+      }
+
+      // 目标去重：每条触手优先抓取不同目标，避免多触手叠加单目标导致数值溢出
       let target = null;
       let bestD2 = baseRange * baseRange;
       for (const f of state.fishes) {
-        if (f.dead || f.isLeviathanHazard) continue;
+        if (f.dead || f.isLeviathanHazard || f.friendly || claimedUids.has(f.uid)) continue;
         const edible = canPlayerEatFish(p, f);
         if (!edible && !isHydraKraken && bindLv === 0) continue;
         const d2 = distSq(p.x, p.y, f.x, f.y);
@@ -168,46 +215,50 @@ export function updateAbilities(state, dt) {
       }
 
       if (target) {
-        t.tipX = lerp(t.tipX, target.x, Math.min(1, dt * 15));
-        t.tipY = lerp(t.tipY, target.y, Math.min(1, dt * 15));
+        claimedUids.add(target.uid);
+        t.tipX = lerp(t.tipX, target.x, Math.min(1, dt * 14));
+        t.tipY = lerp(t.tipY, target.y, Math.min(1, dt * 14));
 
         const tipDistSq = distSq(t.tipX, t.tipY, target.x, target.y);
         if (tipDistSq < 46 * 46) {
           if (canPlayerEatFish(p, target)) {
             if (isHydraKraken) {
-              // 多口巨妖：触手副口原地直接一口吞噬！
               target.dead = true;
               consumeFish(state, target, 'tentacle');
               spawnBurst(state, target.x, target.y, '#fb7185', 8, 130, 4);
-              if (isThunderTentacle) {
-                triggerChainLightningFrom(state, target.x, target.y, 2, 190);
+              if (isThunderTentacle && p.tentacleChainCd <= 0) {
+                p.tentacleChainCd = 0.5;
+                triggerChainLightningFrom(state, target.x, target.y, 2, pPx * 0.8 + 150);
               }
             } else {
-              // 强力拉向嘴部吞噬
               const dx = p.x - target.x;
               const dy = p.y - target.y;
               const d = Math.hypot(dx, dy) || 1;
-              target.x += (dx / d) * 340 * dt;
-              target.y += (dy / d) * 340 * dt;
+              target.x += (dx / d) * (250 * sizeScale) * dt;
+              target.y += (dy / d) * (250 * sizeScale) * dt;
               if (d < pPx * 0.65) {
                 target.dead = true;
                 consumeFish(state, target, 'tentacle');
-                if (isThunderTentacle) {
-                  triggerChainLightningFrom(state, p.x, p.y, 2, 200);
+                if (isThunderTentacle && p.tentacleChainCd <= 0) {
+                  p.tentacleChainCd = 0.5;
+                  triggerChainLightningFrom(state, p.x, p.y, 2, pPx * 0.8 + 160);
                 }
               }
             }
           } else {
             // 缠绕/撕咬大型天敌
-            target.vx *= 0.85;
-            target.vy *= 0.85;
+            target.vx *= 0.88;
+            target.vy *= 0.88;
             if (isHydraKraken) {
-              target.shrinkScale = Math.max(0.52, target.shrinkScale - 0.16 * dt);
+              target.shrinkScale = Math.max(BALANCE.MIN_SHRINK_SCALE, target.shrinkScale - 0.09 * dt);
             } else if (bindLv > 0) {
-              target.shrinkScale = Math.max(0.66, target.shrinkScale - 0.06 * dt);
+              target.shrinkScale = Math.max(
+                Math.max(BALANCE.MIN_SHRINK_SCALE, 0.68),
+                target.shrinkScale - 0.045 * dt
+              );
             }
-            if (isThunderTentacle && Math.random() < dt * 2.2) {
-              target.stunTimer = Math.max(target.stunTimer, 0.8);
+            if (isThunderTentacle && Math.random() < dt * 1.6) {
+              target.stunTimer = Math.max(target.stunTimer, 0.75);
               spawnLightningArc(state, t.tipX, t.tipY, target.x, target.y, '#a855f7');
             }
           }
@@ -223,12 +274,12 @@ export function updateAbilities(state, dt) {
   const suctionLv = getAbilityLevel(p, 'abyss_suction');
   const abyssalMaw = hasCombo(p, 'abyssal_maw');
   const suctionRange =
-    (suctionLv > 0 ? pPx * 1.4 + 95 + suctionLv * 65 : 0) +
-    (p.frenzyTimer > 0 ? 115 : 0) +
-    (abyssalMaw ? 140 : 0);
+    (suctionLv > 0 ? pPx * 1.15 + 65 + suctionLv * 42 : 0) +
+    (p.frenzyTimer > 0 ? 75 : 0) +
+    (abyssalMaw ? 95 : 0);
 
   if (suctionRange > 0) {
-    const pullSpeed = 230 + suctionLv * 85 + (abyssalMaw ? 160 : 0);
+    const pullSpeed = (180 + suctionLv * 55 + (abyssalMaw ? 90 : 0)) * sizeScale;
     for (const f of state.fishes) {
       if (f.dead || !canPlayerEatFish(p, f)) continue;
       const dx = p.x - f.x;
@@ -246,15 +297,15 @@ export function updateAbilities(state, dt) {
   if (whirlLv > 0) {
     p.whirlpoolTimer -= dt;
     if (p.whirlpoolTimer <= 0) {
-      p.whirlpoolTimer = Math.max(2.6, 5.6 - whirlLv * 0.9);
-      const spawnDist = pPx * 1.2 + 90;
+      p.whirlpoolTimer = Math.max(3.2, 6.2 - whirlLv * 0.85);
+      const spawnDist = pPx * 1.15 + 85;
       const venomVortex = hasCombo(p, 'venom_vortex');
       state.whirlpools.push({
         x: p.x + Math.cos(p.angle) * spawnDist,
         y: p.y + Math.sin(p.angle) * spawnDist,
-        r: 135 + whirlLv * 38 + (venomVortex ? 45 : 0),
-        life: 3.4 + whirlLv * 0.5,
-        maxLife: 3.4 + whirlLv * 0.5,
+        r: pPx * 0.65 + 90 + whirlLv * 28 + (venomVortex ? 32 : 0),
+        life: 3.0 + whirlLv * 0.4,
+        maxLife: 3.0 + whirlLv * 0.4,
         spin: 0,
         venom: venomVortex,
       });
@@ -271,40 +322,51 @@ export function updateAbilities(state, dt) {
       continue;
     }
     for (const f of state.fishes) {
-      if (f.dead || f.isLeviathanHazard) continue;
+      if (f.dead || f.isLeviathanHazard || f.friendly) continue;
       const dx = wp.x - f.x;
       const dy = wp.y - f.y;
       const d = Math.hypot(dx, dy);
       if (d > 8 && d < wp.r) {
-        const pull = (canPlayerEatFish(p, f) ? 260 : 120) * (1 - d / wp.r);
+        const pull = (canPlayerEatFish(p, f) ? 225 : 95) * sizeScale * (1 - d / wp.r);
         f.x += (dx / d) * pull * dt;
         f.y += (dy / d) * pull * dt;
         if (wp.venom) {
-          f.poisonTimer = Math.max(f.poisonTimer, 2.8);
-          f.shrinkScale = Math.max(0.46, f.shrinkScale - 0.12 * dt);
+          f.poisonTimer = Math.max(f.poisonTimer, 2.5);
+          f.poisonStrength = Math.max(f.poisonStrength || 0, 0.08);
         }
+      }
+    }
+    // 漩涡牵制 Boss（小幅减速并在剧毒漩涡下叠加毒蚀）
+    if (boss && distSq(wp.x, wp.y, boss.x, boss.y) < (wp.r + bossR) ** 2) {
+      if (boss.state === 'stalk') {
+        boss.vx *= 0.94;
+        boss.vy *= 0.94;
+      }
+      if (wp.venom) {
+        boss.poisonMeter = (boss.poisonMeter || 0) + 0.42 * dt;
       }
     }
   }
 
-  // ================= 5. ☠️ 剧毒流：毒雾尾迹 =================
+  // ================= 5. ☠️ 剧毒流：毒雾尾迹（真正按 damageRate 生效 + Boss 毒蚀破甲） =================
   const poisonLv = getAbilityLevel(p, 'poison_trail');
   if (poisonLv > 0) {
     p.poisonTimer -= dt;
     const speedMag = Math.hypot(p.vx, p.vy);
     if (p.poisonTimer <= 0 && speedMag > 35) {
-      p.poisonTimer = Math.max(0.32, 0.62 - poisonLv * 0.08);
+      p.poisonTimer = Math.max(0.36, 0.66 - poisonLv * 0.08);
       state.poisonClouds.push({
         x: p.x - Math.cos(p.angle) * pPx * 0.45,
         y: p.y - Math.sin(p.angle) * pPx * 0.45,
-        r: (56 + poisonLv * 18) * (1 + (p.len - 1) * 0.14),
-        life: 3.2 + poisonLv * 0.5,
-        maxLife: 3.2 + poisonLv * 0.5,
-        damageRate: 0.1 + poisonLv * 0.04,
+        r: (50 + poisonLv * 14) * (1 + (p.len - 1) * 0.13),
+        life: 3.0 + poisonLv * 0.45,
+        maxLife: 3.0 + poisonLv * 0.45,
+        damageRate: 0.055 + poisonLv * 0.022,
       });
     }
   }
 
+  const neuroLv = getAbilityLevel(p, 'neuro_toxin');
   for (let i = state.poisonClouds.length - 1; i >= 0; i--) {
     const cloud = state.poisonClouds[i];
     cloud.life -= dt;
@@ -313,11 +375,25 @@ export function updateAbilities(state, dt) {
       continue;
     }
     for (const f of state.fishes) {
-      if (f.dead || f.isLeviathanHazard) continue;
+      if (f.dead || f.isLeviathanHazard || f.friendly) continue;
       if (distSq(cloud.x, cloud.y, f.x, f.y) < cloud.r * cloud.r) {
         f.poisonTimer = Math.max(f.poisonTimer, 2.4);
+        f.poisonStrength = Math.max(f.poisonStrength || 0, cloud.damageRate || 0.06);
       }
     }
+    // 剧毒流 Boss 交互：Boss 穿过毒云累积毒蚀槽，满槽直接爆发 1 点毒蚀破甲伤害（走位放风筝专长！）
+    if (boss && distSq(cloud.x, cloud.y, boss.x, boss.y) < (cloud.r + bossR * 0.85) ** 2) {
+      const rate = (0.28 + poisonLv * 0.07 + neuroLv * 0.12) * (boss.state === 'vulnerable' ? 1.5 : 1.0);
+      boss.poisonMeter = (boss.poisonMeter || 0) + rate * dt;
+    }
+  }
+
+  // 结算 Boss 毒蚀触发
+  if (boss && (boss.poisonMeter || 0) >= 1.0 && (boss.poisonProcCd || 0) <= 0) {
+    boss.poisonMeter = 0;
+    boss.poisonProcCd = 3.2;
+    addFloatText(state, boss.x, boss.y - bossR - 14, '☠️ 剧毒破甲!', '#4ade80', 22);
+    damageBoss(state, boss, 1);
   }
 }
 

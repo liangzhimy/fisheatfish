@@ -1,5 +1,6 @@
 /**
  * 四大纵向手绘深海海域定义（明快阳光浅海 → 绚丽珊瑚海沟 → 神秘幽暗沉船 → 荧光无光深渊）
+ * 经验倍率与物种基础经验解耦，避免深层经验双重膨胀；天敌密度与并发追击数随深度递增。
  */
 
 export const BIOMES = [
@@ -19,8 +20,10 @@ export const BIOMES = [
     lightRayAlpha: 0.24,
     darkness: 0.0,
     expMult: 1.0,
+    maxChasers: 2,
+    predatorSpawnChance: 0.20,
     bossId: 'boss_piranha',
-    bossTriggerY: 2520,
+    bossTriggerY: 2550,
     bossReqLevel: 4,
     normalPool: [
       { id: 'sardine', weight: 30 },
@@ -40,8 +43,8 @@ export const BIOMES = [
       { id: 'crown_jelly', weight: 50 },
     ],
     predatorPool: [
-      { id: 'snapper', weight: 48 },
-      { id: 'barracuda', weight: 52 },
+      { id: 'snapper', weight: 76 },
+      { id: 'barracuda', weight: 24 },
     ],
   },
   {
@@ -59,9 +62,11 @@ export const BIOMES = [
     accentColor: '#2dd4bf',
     lightRayAlpha: 0.14,
     darkness: 0.08,
-    expMult: 1.35,
+    expMult: 1.10,
+    maxChasers: 2,
+    predatorSpawnChance: 0.22,
     bossId: 'boss_crab',
-    bossTriggerY: 5450,
+    bossTriggerY: 5500,
     bossReqLevel: 6,
     normalPool: [
       { id: 'pinkfish', weight: 24 },
@@ -83,9 +88,9 @@ export const BIOMES = [
       { id: 'tiger_shark', weight: 30 },
     ],
     predatorPool: [
-      { id: 'barracuda', weight: 46 },
-      { id: 'swordfish', weight: 34 },
-      { id: 'ironscale', weight: 20 },
+      { id: 'barracuda', weight: 54 },
+      { id: 'swordfish', weight: 32 },
+      { id: 'lionfish', weight: 14 },
     ],
   },
   {
@@ -103,9 +108,11 @@ export const BIOMES = [
     accentColor: '#a78bfa',
     lightRayAlpha: 0.06,
     darkness: 0.22,
-    expMult: 1.78,
+    expMult: 1.22,
+    maxChasers: 2,
+    predatorSpawnChance: 0.26,
     bossId: 'boss_shark',
-    bossTriggerY: 8400,
+    bossTriggerY: 8450,
     bossReqLevel: 8,
     normalPool: [
       { id: 'ghostfish', weight: 25 },
@@ -128,8 +135,8 @@ export const BIOMES = [
       { id: 'vampire_squid', weight: 18 },
     ],
     predatorPool: [
-      { id: 'ironscale', weight: 34 },
-      { id: 'reefshark', weight: 36 },
+      { id: 'ironscale', weight: 32 },
+      { id: 'reefshark', weight: 38 },
       { id: 'angler', weight: 30 },
     ],
   },
@@ -148,9 +155,11 @@ export const BIOMES = [
     accentColor: '#f472b6',
     lightRayAlpha: 0.0,
     darkness: 0.34,
-    expMult: 2.35,
+    expMult: 1.35,
+    maxChasers: 3,
+    predatorSpawnChance: 0.30,
     bossId: 'boss_kraken',
-    bossTriggerY: 11200,
+    bossTriggerY: 11150,
     bossReqLevel: 10,
     normalPool: [
       { id: 'angler', weight: 22 },
@@ -176,10 +185,10 @@ export const BIOMES = [
       { id: 'crown_jelly', weight: 10 },
     ],
     predatorPool: [
-      { id: 'viperfish', weight: 34 },
-      { id: 'void_ray', weight: 30 },
-      { id: 'coelacanth', weight: 22 },
-      { id: 'oarfish', weight: 14 },
+      { id: 'viperfish', weight: 30 },
+      { id: 'void_ray', weight: 28 },
+      { id: 'coelacanth', weight: 24 },
+      { id: 'oarfish', weight: 18 },
     ],
   },
 ];

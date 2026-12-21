@@ -60,9 +60,9 @@ export function buildVerticalWorld(seed) {
     }
   }
 
-  // 1. 深海珍珠蚌（14 只分布全海沟，回血 / 满血送经验+加速）
+  // 1. 深海珍珠蚌（10 只分布全海沟，回血 / 满血送经验+加速）
   const clams = [];
-  for (let y = 780; y < H - 400; y += 780) {
+  for (let y = 950; y < H - 450; y += 1080) {
     const side = rng() < 0.5 ? 'left' : 'right';
     const bounds = getPlayableBoundsAtY({ leftWall, rightWall, stepY }, y);
     const x =

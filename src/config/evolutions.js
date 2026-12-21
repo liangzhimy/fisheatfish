@@ -1,5 +1,6 @@
 /**
  * 6 大进化流派 × 18 种基础能力 + 6 种隐藏组合进化
+ * 所有文案数值与运行时系统严格一一对应，六大流派各具鲜明长板与 Boss 战专属交互。
  */
 
 export const ARCHETYPES = {
@@ -85,8 +86,8 @@ export const ABILITIES = [
     icon: '🦷',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `吞噬上限 +${lv * 12}%`,
-    desc: (lv) => `长出锯齿利颚，可吞噬体型上限提高 ${lv * 12}%，更快越级反杀天敌。`,
+    shortStat: (lv) => `吞噬上限 +${lv * 8}%`,
+    desc: (lv) => `长出锯齿利颚，可吞噬体型上限提高 ${lv * 8}%，更快越级反杀天敌。`,
   },
   {
     id: 'blood_dash',
@@ -95,8 +96,8 @@ export const ABILITIES = [
     icon: '💨',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `冲刺冷却 -${lv * 20}% · 咬伤大鱼`,
-    desc: (lv) => `冲刺冷却缩短 ${lv * 20}%，冲刺撞击大型敌人可直接咬掉其 18% 体型！`,
+    shortStat: (lv) => `冲刺冷却 -${lv * 14}% · 咬伤大鱼 ${14 + lv * 3}%`,
+    desc: (lv) => `冲刺冷却缩短 ${lv * 14}%，冲刺撞击大型敌人咬掉其 ${14 + lv * 3}% 体型，破绽期冲刺 Boss 伤害翻倍！`,
   },
   {
     id: 'endless_feast',
@@ -105,8 +106,8 @@ export const ABILITIES = [
     icon: '🔥',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `暴食时长 +${lv * 2}s · 经验 +${lv * 12}%`,
-    desc: (lv) => `连吃暴食持续时间延长 ${lv * 2} 秒，期间吞噬经验额外提高 ${lv * 12}%。`,
+    shortStat: (lv) => `暴食时长 +${(lv * 1.2).toFixed(1)}s · 暴食经验 +${lv * 8}%`,
+    desc: (lv) => `暴食狂潮持续时间延长 ${(lv * 1.2).toFixed(1)} 秒，期间吞噬经验额外提高 ${lv * 8}%。`,
   },
 
   // ⚡ 雷电流 (3)
@@ -117,8 +118,8 @@ export const ABILITIES = [
     icon: '⚡',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `每 ${(3.2 - lv * 0.5).toFixed(1)}s 脉冲麻痹`,
-    desc: (lv) => `周期性向周围释放高压电环，麻痹附近敌人 ${1.2 + lv * 0.4} 秒并削弱体型。`,
+    shortStat: (lv) => `每 ${(3.8 - lv * 0.45).toFixed(2)}s 麻痹 ${(0.85 + lv * 0.25).toFixed(2)}s`,
+    desc: (lv) => `周期向周围释放高压电环，麻痹敌人 ${(0.85 + lv * 0.25).toFixed(2)} 秒并削弱体型，也可电击破绽期 Boss。`,
   },
   {
     id: 'chain_lightning',
@@ -128,7 +129,7 @@ export const ABILITIES = [
     rarity: 'rare',
     maxLv: 3,
     shortStat: (lv) => `吞噬触发 ${lv + 1} 道弹射电链`,
-    desc: (lv) => `每次吞噬猎物时迸发 ${lv + 1} 道连锁闪电，直接电晕或击杀周围小鱼！`,
+    desc: (lv) => `吞噬猎物时迸发 ${lv + 1} 道连锁闪电，麻痹削弱周围鱼群并直接电杀小型猎物！`,
   },
   {
     id: 'volt_surge',
@@ -137,8 +138,8 @@ export const ABILITIES = [
     icon: '🔋',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `游速 +${lv * 10}% · 冲刺落雷`,
-    desc: (lv) => `常驻游速提升 ${lv * 10}%，冲刺时在身后留下高压电球晕眩追击者。`,
+    shortStat: (lv) => `游速 +${lv * 7}% · 冲刺落雷`,
+    desc: (lv) => `常驻游速提升 ${lv * 7}%，冲刺时在身后迸发高压电链晕眩追击者。`,
   },
 
   // 🐙 触手流 (3)
@@ -149,8 +150,8 @@ export const ABILITIES = [
     icon: '🐙',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `长出 ${lv * 2} 条自动捕食触手`,
-    desc: (lv) => `身侧长出 ${lv * 2} 条灵动触手，自动伸出抓取周围猎物送入口中。`,
+    shortStat: (lv) => `长出 ${lv * 2} 条独立捕食触手`,
+    desc: (lv) => `身侧长出 ${lv * 2} 条灵动触手，自动分别抓取周围猎物送入口中，也能鞭击破绽期 Boss。`,
   },
   {
     id: 'sucker_bind',
@@ -159,8 +160,8 @@ export const ABILITIES = [
     icon: '🟣',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `触手射程 +${lv * 24}% · 减速敌人`,
-    desc: (lv) => `大幅延长触手捕获范围，并可缠绕减速靠近的天敌，趁机脱离或反咬。`,
+    shortStat: (lv) => `触手射程 +${lv * 16}% · 缠绕减速`,
+    desc: (lv) => `延长触手捕获范围 ${lv * 16}%，并可缠绕减速与持续削弱靠近的天敌。`,
   },
   {
     id: 'ink_veil',
@@ -169,8 +170,8 @@ export const ABILITIES = [
     icon: '💨',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `受击喷墨隐身 ${1.5 + lv * 0.6}s`,
-    desc: (lv) => `受到威胁或冲刺时喷出致盲墨雾，令天敌丢失视野并大幅加速。`,
+    shortStat: (lv) => `受击隐身 ${(1.4 + lv * 0.45).toFixed(1)}s · 冲刺喷墨`,
+    desc: (lv) => `受击或冲刺时喷出致盲墨雾，令天敌丢失视野并获得 18% 加速脱离险境。`,
   },
 
   // 🌀 吸附流 (3)
@@ -181,8 +182,8 @@ export const ABILITIES = [
     icon: '🌀',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `吸食范围 +${lv * 45}%`,
-    desc: (lv) => `巨口持续产生强力水流，自动将前方扇形区域内的猎物吸入嘴中。`,
+    shortStat: (lv) => `吸食范围 +${lv * 28}%`,
+    desc: (lv) => `巨口持续产生强力水流，自动将周围可吞噬猎物牵引至嘴边。`,
   },
   {
     id: 'mini_whirlpool',
@@ -191,8 +192,8 @@ export const ABILITIES = [
     icon: '🌊',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `每 ${(5.6 - lv * 0.9).toFixed(1)}s 生成聚怪漩涡`,
-    desc: (lv) => `周期性在前方制造深海漩涡，强力拉拢整群鱼类并减速中型敌人。`,
+    shortStat: (lv) => `每 ${(6.2 - lv * 0.85).toFixed(1)}s 生成聚怪漩涡`,
+    desc: (lv) => `周期性在前方制造深海漩涡，聚拢整群鱼类并牵制大型天敌与 Boss 走位。`,
   },
   {
     id: 'void_stomach',
@@ -201,8 +202,8 @@ export const ABILITIES = [
     icon: '🕳️',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `经验 +${lv * 15}% · 连击窗口 +${(lv * 0.5).toFixed(1)}s`,
-    desc: (lv) => `强化消化效率，所有吞噬经验提升 ${lv * 15}% 且更容易维持连吃暴食。`,
+    shortStat: (lv) => `经验 +${lv * 8}% · 连击窗 +${(lv * 0.35).toFixed(2)}s`,
+    desc: (lv) => `强化消化效率，吞噬经验提升 ${lv * 8}%，连吃时间窗延长 ${(lv * 0.35).toFixed(2)} 秒，更稳触发暴食！`,
   },
 
   // ☠️ 剧毒流 (3)
@@ -213,8 +214,8 @@ export const ABILITIES = [
     icon: '☠️',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `持续释放腐蚀毒雾 (范围 +${lv * 20}%)`,
-    desc: (lv) => `游动时不断释放荧光毒云，持续腐蚀穿过毒雾的敌人并缩小其体型！`,
+    shortStat: (lv) => `腐蚀毒云 · 范围 +${lv * 18}%`,
+    desc: (lv) => `游动时持续释放荧光毒云，不断腐蚀缩小敌人，并在 Boss 战中累积毒蚀伤害！`,
   },
   {
     id: 'neuro_toxin',
@@ -223,8 +224,8 @@ export const ABILITIES = [
     icon: '🧪',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `中毒敌人减速 ${25 + lv * 10}% · 腐蚀加倍`,
-    desc: (lv) => `剧毒令大型天敌动作迟缓且迅速虚弱缩水，轻松实现走位消耗反杀。`,
+    shortStat: (lv) => `中毒减速 ${20 + lv * 8}% · 腐蚀大幅增强`,
+    desc: (lv) => `剧毒令大型天敌动作迟缓 ${20 + lv * 8}% 且更快缩水，加速对 Boss 的毒蚀破甲。`,
   },
   {
     id: 'toxic_burst',
@@ -233,8 +234,8 @@ export const ABILITIES = [
     icon: '💥',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `吞噬中毒目标引爆大毒环`,
-    desc: (lv) => `吞噬或毒杀中毒目标时引发剧毒爆炸，瞬间感染周围所有生物！`,
+    shortStat: (lv) => `吞噬中毒目标引爆范围毒环`,
+    desc: (lv) => `吞噬中毒目标时引发剧毒爆炸，瞬间感染并腐蚀周围所有生物！`,
   },
 
   // 🛡️ 荆棘流 (3)
@@ -245,8 +246,8 @@ export const ABILITIES = [
     icon: '🌵',
     rarity: 'common',
     maxLv: 3,
-    shortStat: (lv) => `周身发射 ${4 + lv * 2} 根毒棘反伤`,
-    desc: (lv) => `周期弹出环形骨刺，击退、击晕并削弱附近大型天敌，碰撞可反伤！`,
+    shortStat: (lv) => `每 ${(4.0 - lv * 0.55).toFixed(1)}s 齐射 ${4 + lv * 2} 根骨刺`,
+    desc: (lv) => `周期弹出环形骨刺，击晕并削弱大型天敌，碰撞可反伤，破绽期可远程重创 Boss！`,
   },
   {
     id: 'bio_shield',
@@ -255,8 +256,8 @@ export const ABILITIES = [
     icon: '🛡️',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `每 ${22 - lv * 4}s 自动再生护盾`,
-    desc: (lv) => `获得自动再生的荧光骨盾，完整格挡 1 次致命攻击并震晕天敌。`,
+    shortStat: (lv) => `每 ${26 - lv * 4}s 再生骨盾`,
+    desc: (lv) => `获得自动再生的荧光骨盾，格挡 1 次致命攻击并震晕天敌，挡下 Boss 攻击可延长其破绽期。`,
   },
   {
     id: 'juggernaut_ram',
@@ -265,15 +266,15 @@ export const ABILITIES = [
     icon: '🐗',
     rarity: 'rare',
     maxLv: 3,
-    shortStat: (lv) => `生命上限 +${lv} · 冲刺震晕反杀`,
-    desc: (lv) => `立刻恢复并提高生命上限，冲刺时免疫正面碰撞并重创大型敌人！`,
+    shortStat: (lv) => `生命上限 +${lv} · 冲刺免疫撞击`,
+    desc: (lv) => `立刻恢复并提高生命上限，冲刺时免疫正面碰撞并震碎削弱大型敌人！`,
   },
 ];
 
 export const ABILITY_MAP = Object.fromEntries(ABILITIES.map((a) => [a.id, a]));
 
 /**
- * 6 种隐藏组合进化（双流派协同觉醒）
+ * 6 种隐藏组合进化（双流派各 >= 2 级协同觉醒）
  */
 export const HIDDEN_COMBOS = [
   {
@@ -283,7 +284,7 @@ export const HIDDEN_COMBOS = [
     icon: '🐙⚡',
     color: '#a855f7',
     shortStat: '触手抓取附带高压电链',
-    desc: '触手化作荧光雷鞭，每次抓取猎物都会同步放出连锁麻痹闪电清场！',
+    desc: '触手化作荧光雷鞭，每次吞噬猎物都会同步放出连锁麻痹闪电清场！',
   },
   {
     id: 'venom_vortex',
@@ -300,8 +301,8 @@ export const HIDDEN_COMBOS = [
     pair: ['gluttony', 'vortex'],
     icon: '🦈🌀',
     color: '#f43f5e',
-    shortStat: '吞噬上限 +25% · 真空鲸吞',
-    desc: '暴食巨颚与虚空吸力融合，吸力范围与越级吞噬上限暴涨，一口吞尽整片海域！',
+    shortStat: '吞噬上限 +16% · 无视河豚尖刺',
+    desc: '暴食巨颚与虚空吸力融合，大幅拓展吸食与越级吞噬上限，甚至直接吞下膨胀河豚！',
   },
   {
     id: 'storm_armor',
@@ -309,8 +310,8 @@ export const HIDDEN_COMBOS = [
     pair: ['thorns', 'lightning'],
     icon: '🛡️⚡',
     color: '#38bdf8',
-    shortStat: '护盾/尖刺触发全屏落雷',
-    desc: '骨甲缠绕高压电流，护盾格挡或尖刺爆发时向全场天敌降下毁灭雷暴！',
+    shortStat: '破盾/尖刺触发范围雷暴反击',
+    desc: '骨甲缠绕高压电流，护盾格挡或尖刺爆发时向周围天敌降下毁灭雷暴！',
   },
   {
     id: 'hydra_kraken',
@@ -318,8 +319,8 @@ export const HIDDEN_COMBOS = [
     pair: ['tentacle', 'gluttony'],
     icon: '🐙🦈',
     color: '#fb7185',
-    shortStat: '触手末端长出利齿副口',
-    desc: '每条触手尖端异变为嗜血副口，捕获范围翻倍且可直接撕咬削弱大型天敌！',
+    shortStat: '触手末端长出利齿副口 · 射程 +25%',
+    desc: '每条触手尖端异变为嗜血副口，原地直接吞噬猎物并持续撕咬削弱大型天敌！',
   },
   {
     id: 'toxic_thorns',
@@ -327,8 +328,8 @@ export const HIDDEN_COMBOS = [
     pair: ['venom', 'thorns'],
     icon: '☠️🛡️',
     color: '#a3e635',
-    shortStat: '尖刺附带强效神经剧毒',
-    desc: '尖刺齐射化为剧毒骨针，命中的天敌立刻剧毒缩水并爆发连环毒云！',
+    shortStat: '尖刺附带强效神经剧毒与毒云',
+    desc: '尖刺齐射化为剧毒骨针，命中的天敌立刻剧毒缩水并在落点留下腐蚀毒雾！',
   },
 ];
 

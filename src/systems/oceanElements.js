@@ -1,10 +1,11 @@
 /**
  * 活体海洋交互系统：
  * 珍珠蚌 / 沉船宝箱 / 远古基因胶囊 / 3 种漂浮增益球（磁吸/疾流/暴食）/ 气泡加速流 / 深渊热泉 / 局内动态小悬赏
+ * 奖励经验统一按当前等级阶梯比例（getLevelExpStep）动态缩放，确保浅海不跳级、深渊仍有高价值！
  */
 import { BALANCE } from '../config/balance.js';
 import { ARCHETYPE_IDS } from '../config/evolutions.js';
-import { clamp, distSq, lenToPx } from '../core/state.js';
+import { clamp, distSq, lenToPx, getLevelExpStep, getAbilityLevel } from '../core/state.js';
 import { triggerHaptic } from '../core/save.js';
 import { getPlayableBoundsAtY } from './world.js';
 import { grantExp } from './combat.js';
@@ -24,11 +25,11 @@ const PICKUP_DEFS = {
 };
 
 const BOUNTY_TEMPLATES = [
-  { kind: 'eat_any', label: '吞噬 8 条海洋鱼', target: 8, exp: 42, crystals: 6, score: 260 },
-  { kind: 'eat_gene', label: '吞噬 2 只基因生物', target: 2, exp: 58, crystals: 10, score: 380 },
-  { kind: 'combo', label: '达成 1 次暴食狂潮', target: 1, exp: 52, crystals: 9, score: 340 },
-  { kind: 'revenge', label: '反杀 1 只曾经的天敌', target: 1, exp: 70, crystals: 14, score: 480 },
-  { kind: 'treasure', label: '开启 1 个珍珠蚌或海宝', target: 1, exp: 48, crystals: 8, score: 300 },
+  { kind: 'eat_any', label: '吞噬 10 条海洋鱼', target: 10, expPct: 0.12, crystals: 4, score: 240 },
+  { kind: 'eat_gene', label: '吞噬 2 只基因生物', target: 2, expPct: 0.15, crystals: 6, score: 340 },
+  { kind: 'combo', label: '达成 1 次暴食狂潮', target: 1, expPct: 0.14, crystals: 5, score: 300 },
+  { kind: 'revenge', label: '反杀 1 只曾经的天敌', target: 1, expPct: 0.18, crystals: 8, score: 440 },
+  { kind: 'treasure', label: '开启 1 个珍珠蚌或海宝', target: 1, expPct: 0.12, crystals: 5, score: 280 },
 ];
 
 export function advanceBounty(state, kind, amount = 1) {
@@ -36,16 +37,17 @@ export function advanceBounty(state, kind, amount = 1) {
   if (!b || b.kind !== kind) return;
   b.progress += amount;
   if (b.progress >= b.target) {
+    const expReward = Math.round(getLevelExpStep(state.player.level) * b.expPct);
     state.score += b.score;
     state.crystalsEarned += b.crystals;
-    grantExp(state, b.exp);
+    grantExp(state, expReward, { flat: true });
     addFloatText(state, state.player.x, state.player.y - 52, `🎯 悬赏完成！+${b.crystals}💎`, '#4ade80', 22);
-    showBanner(state, '🎯 悬赏达成！', `${b.label} · 奖励 +${b.crystals} 结晶 & +${b.exp} 经验`, '#4ade80', 2.4);
+    showBanner(state, '🎯 悬赏达成！', `${b.label} · 奖励 +${b.crystals} 结晶 & +${expReward} 经验`, '#4ade80', 2.4);
     spawnBurst(state, state.player.x, state.player.y, '#4ade80', 18, 200, 5);
     SFX.playEvolve(false);
     triggerHaptic([18, 22, 30]);
     state.bounty = null;
-    state.bountyCooldown = 16;
+    state.bountyCooldown = 28;
   }
 }
 
@@ -81,11 +83,11 @@ export function updateOceanElements(state, dt) {
     }
   }
 
-  // 2. 漂浮能量球刷新与拾取
+  // 2. 漂浮能量球刷新与拾取（节奏拉宽，拾取更具惊喜感）
   state.pickupSpawnTimer -= dt;
-  if (state.pickupSpawnTimer <= 0 && state.pickups.length < 3) {
+  if (state.pickupSpawnTimer <= 0 && state.pickups.length < 2) {
     spawnOceanPickupNearPlayer(state);
-    state.pickupSpawnTimer = 17 + state.rng() * 9;
+    state.pickupSpawnTimer = 26 + state.rng() * 12;
   }
 
   for (let i = state.pickups.length - 1; i >= 0; i--) {
@@ -99,12 +101,15 @@ export function updateOceanElements(state, dt) {
     if (distSq(p.x, p.y, pk.x, pk.y) < (pR + 34) ** 2) {
       const def = PICKUP_DEFS[pk.kind];
       if (pk.kind === 'magnet') {
-        p.magnetTimer = 7.5;
+        p.magnetTimer = 6.5;
       } else if (pk.kind === 'surge') {
-        p.surgeTimer = 6.5;
+        p.surgeTimer = 5.5;
         p.dashCd = 0;
       } else if (pk.kind === 'frenzy') {
-        p.frenzyTimer = Math.max(p.frenzyTimer, p.frenzyMax);
+        const feastLv = getAbilityLevel(p, 'endless_feast');
+        p.frenzyTimer = Math.max(p.frenzyTimer, p.frenzyMax + feastLv * 1.2);
+        p.frenzyCooldown = 0;
+        p.frenzyBonusUsed = 0;
         p.dashCd = 0;
         advanceBounty(state, 'combo', 1);
       }
@@ -125,7 +130,7 @@ export function updateOceanElements(state, dt) {
       continue;
     }
     if (distSq(p.x, p.y, clam.x, clam.y) < (pR + 48) ** 2) {
-      clam.cooldown = 36;
+      clam.cooldown = 52;
       advanceBounty(state, 'treasure', 1);
       spawnBurst(state, clam.x, clam.y - 16, '#fde047', 20, 190, 5);
       spawnShockwave(state, clam.x, clam.y, 150, '#fde047', 4);
@@ -136,11 +141,12 @@ export function updateOceanElements(state, dt) {
         state.score += 140;
         addFloatText(state, clam.x, clam.y - 36, '🦪 珍珠回血 +1 ❤️', '#fb7185', 22);
       } else {
-        grantExp(state, 36);
-        p.surgeTimer = Math.max(p.surgeTimer, 5.0);
-        state.crystalsEarned += 4;
+        const expVal = Math.round(getLevelExpStep(p.level) * 0.12);
+        grantExp(state, expVal, { flat: true });
+        p.surgeTimer = Math.max(p.surgeTimer, 4.5);
+        state.crystalsEarned += 3;
         state.score += 180;
-        addFloatText(state, clam.x, clam.y - 36, '🦪 璀璨珍珠 +36 EXP!', '#fde047', 22);
+        addFloatText(state, clam.x, clam.y - 36, `🦪 璀璨珍珠 +${expVal} EXP!`, '#fde047', 22);
       }
     }
   }
@@ -155,16 +161,17 @@ export function updateOceanElements(state, dt) {
     }
     if (distSq(p.x, p.y, ch.x, ch.y) < (pR + 54) ** 2) {
       ch.opened = true;
-      ch.respawnTimer = 65;
+      ch.respawnTimer = 80;
       advanceBounty(state, 'treasure', 1);
-      state.crystalsEarned += 14;
+      const expVal = Math.round(getLevelExpStep(p.level) * 0.18);
+      state.crystalsEarned += 8;
       state.score += 420;
-      grantExp(state, 62);
+      grantExp(state, expVal, { flat: true });
       for (let g = 0; g < 2; g++) {
         const gid = ARCHETYPE_IDS[Math.floor(state.rng() * ARCHETYPE_IDS.length)];
         spawnGeneOrb(state, ch.x + (g - 0.5) * 40, ch.y - 18, gid, 1);
       }
-      addFloatText(state, ch.x, ch.y - 44, '💰 沉船宝箱 +14💎 & 基因×2!', '#fde047', 23);
+      addFloatText(state, ch.x, ch.y - 44, '💰 沉船宝箱 +8💎 & 基因×2!', '#fde047', 23);
       spawnShockwave(state, ch.x, ch.y, 210, '#fde047', 5);
       spawnBurst(state, ch.x, ch.y, '#fde047', 26, 230, 5);
       SFX.playEvolve(false);
@@ -182,11 +189,12 @@ export function updateOceanElements(state, dt) {
     }
     if (distSq(p.x, p.y, cap.x, cap.y) < (pR + 50) ** 2) {
       cap.opened = true;
-      cap.respawnTimer = 70;
+      cap.respawnTimer = 85;
       advanceBounty(state, 'treasure', 1);
-      state.crystalsEarned += 8;
+      const expVal = Math.round(getLevelExpStep(p.level) * 0.14);
+      state.crystalsEarned += 5;
       state.score += 320;
-      grantExp(state, 46);
+      grantExp(state, expVal, { flat: true });
       for (let g = 0; g < 3; g++) {
         const gid = ARCHETYPE_IDS[Math.floor(state.rng() * ARCHETYPE_IDS.length)];
         spawnGeneOrb(state, cap.x + (g - 1) * 32, cap.y - 14, gid, 1);
@@ -221,14 +229,14 @@ export function updateOceanElements(state, dt) {
       for (const f of state.fishes) {
         if (f.dead || f.friendly) continue;
         if (Math.abs(f.x - v.x) < 75 && f.y < v.y + 30 && f.y > v.y - 290) {
-          f.stunTimer = Math.max(f.stunTimer, 1.4);
-          f.shrinkScale = Math.max(0.55, f.shrinkScale - 0.16 * dt);
+          f.stunTimer = Math.max(f.stunTimer, 1.2);
+          f.shrinkScale = Math.max(BALANCE.MIN_SHRINK_SCALE, f.shrinkScale - 0.14 * dt);
           f.vy -= 260 * dt;
         }
       }
       if (v.eruptLeft <= 0) {
         v.erupting = false;
-        v.timer = 4.2 + state.rng() * 3.0;
+        v.timer = 4.4 + state.rng() * 3.0;
       }
     } else {
       v.timer -= dt;

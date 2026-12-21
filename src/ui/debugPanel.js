@@ -49,8 +49,8 @@ export function createDebugPanel(getState) {
 
   const gCore = body.querySelector('#dbg-core');
   addBtn(gCore, '+1 级进化', (s) => {
-    const need = getExpForLevel(s.player.level + 1) - s.player.exp + 2;
-    grantExp(s, Math.max(10, need));
+    const need = getExpForLevel(s.player.level + 1) - s.player.exp + 1;
+    grantExp(s, Math.max(10, need), { flat: true });
   });
   addBtn(gCore, '无敌开关', (s) => {
     s.player.godMode = !s.player.godMode;

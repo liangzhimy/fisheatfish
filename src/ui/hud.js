@@ -91,9 +91,11 @@ export function createHudController() {
       const showCombo = state.combo >= 2 || p.frenzyTimer > 0;
       elComboWrap.classList.toggle('visible', showCombo);
       if (p.frenzyTimer > 0) {
+        const feastLv = p.abilities?.endless_feast || 0;
+        const maxDur = p.frenzyMax + feastLv * 1.2 + BALANCE.FRENZY_MAX_BONUS;
         elComboWrap.classList.add('frenzy');
         elComboText.textContent = `🔥 暴食狂潮 ${p.frenzyTimer.toFixed(1)}s`;
-        elFrenzyFill.style.width = `${clamp((p.frenzyTimer / p.frenzyMax) * 100, 0, 100)}%`;
+        elFrenzyFill.style.width = `${clamp((p.frenzyTimer / Math.max(1, maxDur)) * 100, 0, 100)}%`;
       } else {
         elComboWrap.classList.remove('frenzy');
         elComboText.textContent = `${state.combo} 连吃 (${state.combo}/${BALANCE.FRENZY_COMBO_REQ})`;
@@ -166,7 +168,8 @@ export function createHudController() {
     if (elDashBtn && elDashFill) {
       const ready = p.dashCd <= 0;
       elDashBtn.classList.toggle('ready', ready);
-      const pct = ready ? 0 : clamp((p.dashCd / BALANCE.DASH_COOLDOWN) * 100, 0, 100);
+      const maxCd = Math.max(0.2, p.dashMaxCd || BALANCE.DASH_COOLDOWN);
+      const pct = ready ? 0 : clamp((p.dashCd / maxCd) * 100, 0, 100);
       elDashFill.style.height = `${pct.toFixed(0)}%`;
     }
   }

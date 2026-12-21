@@ -22,11 +22,12 @@ export function triggerPlayerDash(state) {
   if (p.dashCd > 0 || p.dashTimer > 0) return false;
 
   const bloodDashLv = getAbilityLevel(p, 'blood_dash');
-  const currentEventBonus = state.activeEvent?.id === 'current_surge' ? 0.65 : 1.0;
-  const cdMult = Math.max(0.35, 1 - bloodDashLv * 0.2) * currentEventBonus;
+  const currentEventBonus = state.activeEvent?.id === 'current_surge' ? 0.68 : 1.0;
+  const cdMult = Math.max(0.45, 1 - bloodDashLv * 0.14) * currentEventBonus;
 
-  p.dashTimer = BALANCE.DASH_DURATION + bloodDashLv * 0.04;
-  p.dashCd = BALANCE.DASH_COOLDOWN * cdMult;
+  p.dashTimer = BALANCE.DASH_DURATION + bloodDashLv * 0.03;
+  p.dashMaxCd = BALANCE.DASH_COOLDOWN * cdMult;
+  p.dashCd = p.dashMaxCd;
   p.biteSquash = 0.6;
 
   // 触手流：幻墨脱身（冲刺同步喷墨隐身）
@@ -35,17 +36,17 @@ export function triggerPlayerDash(state) {
     state.inkClouds.push({
       x: p.x,
       y: p.y,
-      r: 135 + inkLv * 30,
-      life: 2.2 + inkLv * 0.5,
-      maxLife: 2.2 + inkLv * 0.5,
+      r: lenToPx(p.len) * 0.7 + 100 + inkLv * 24,
+      life: 2.0 + inkLv * 0.4,
+      maxLife: 2.0 + inkLv * 0.4,
     });
-    p.inkStealthTimer = Math.max(p.inkStealthTimer, 1.2 + inkLv * 0.4);
+    p.inkStealthTimer = Math.max(p.inkStealthTimer, 0.8 + inkLv * 0.3);
   }
 
   // 雷电流：雷霆尾流（冲刺爆发小电环）
   const voltLv = getAbilityLevel(p, 'volt_surge');
   if (voltLv > 0) {
-    spawnShockwave(state, p.x, p.y, 130 + voltLv * 30, '#38f8ff', 4);
+    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 0.8 + 100 + voltLv * 22, '#38f8ff', 4);
     SFX.playLightning();
   }
 
@@ -71,7 +72,18 @@ export function updatePlayerMovement(state, dt, moveVec) {
   if (p.evoGlow > 0) p.evoGlow = Math.max(0, p.evoGlow - dt * 1.1);
   if (p.mouthOpen > 0) p.mouthOpen = Math.max(0, p.mouthOpen - dt * 4.2);
   if (p.biteSquash > 0) p.biteSquash = Math.max(0, p.biteSquash - dt * 4.5);
-  if (p.frenzyTimer > 0) p.frenzyTimer = Math.max(0, p.frenzyTimer - dt);
+  if (p.frenzyCooldown > 0) p.frenzyCooldown = Math.max(0, p.frenzyCooldown - dt);
+
+  // 暴食结束时进入短暂冷却并重置连击，形成「蓄势 -> 爆发 -> 舒缓」的韵律感
+  if (p.frenzyTimer > 0) {
+    p.frenzyTimer = Math.max(0, p.frenzyTimer - dt);
+    if (p.frenzyTimer <= 0) {
+      p.frenzyCooldown = BALANCE.FRENZY_COOLDOWN;
+      p.frenzyBonusUsed = 0;
+      state.combo = 0;
+      state.comboTimer = 0;
+    }
+  }
 
   // 连击窗口衰减
   if (state.comboTimer > 0) {
@@ -95,12 +107,12 @@ export function updatePlayerMovement(state, dt, moveVec) {
 
   // 速度倍率叠加
   const voltLv = getAbilityLevel(p, 'volt_surge');
-  let speedMult = 1.0 + voltLv * 0.1;
+  let speedMult = 1.0 + voltLv * 0.07;
   if (p.slowTimer > 0) speedMult *= 0.65;
   if (p.frenzyTimer > 0) speedMult *= BALANCE.FRENZY_SPEED_MULT;
-  if (p.surgeTimer > 0) speedMult *= 1.30;
-  if (p.inkStealthTimer > 0) speedMult *= 1.24;
-  if (state.activeEvent?.id === 'current_surge') speedMult *= 1.32;
+  if (p.surgeTimer > 0) speedMult *= 1.26;
+  if (p.inkStealthTimer > 0) speedMult *= 1.18;
+  if (state.activeEvent?.id === 'current_surge') speedMult *= 1.26;
 
   let activeThrottle = throttle;
   if (p.dashTimer > 0) {

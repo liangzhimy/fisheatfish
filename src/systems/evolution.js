@@ -42,15 +42,16 @@ export function computeArchetypeWeights(player) {
 }
 
 /**
- * 检查当前满足条件的未解锁隐藏组合（双流派各 >= 1 能力且合计 >= 3 级，或各 >= 2 级）
+ * 检查当前满足条件的未解锁隐藏组合（双流派各 >= COMBO_MIN_ARCH_POINTS 级，中后期质变觉醒）
  */
 export function getEligibleHiddenCombos(player) {
+  const minPts = BALANCE.COMBO_MIN_ARCH_POINTS || 2;
   return HIDDEN_COMBOS.filter((combo) => {
     if (hasCombo(player, combo.id)) return false;
     const [a, b] = combo.pair;
     const ptsA = getArchetypePoints(player, a);
     const ptsB = getArchetypePoints(player, b);
-    return ptsA >= 1 && ptsB >= 1 && ptsA + ptsB >= 3;
+    return ptsA >= minPts && ptsB >= minPts;
   });
 }
 

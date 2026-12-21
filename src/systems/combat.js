@@ -31,18 +31,37 @@ import {
 import { advanceBounty } from './oceanElements.js';
 import { SFX } from '../audio/sound.js';
 
-export function grantExp(state, rawExp) {
+/**
+ * 猎物体型比经验系数：鼓励向深海捕猎同阶大鱼，抑制跨阶刷小鱼带来的经验膨胀
+ */
+export function getPreySizeExpMultiplier(playerLen, fishBaseLen) {
+  const ratio = fishBaseLen / Math.max(0.5, playerLen);
+  if (ratio >= BALANCE.PREY_RATIO_BOLD) return BALANCE.PREY_EXP_BOLD;
+  if (ratio >= BALANCE.PREY_RATIO_NORMAL) return BALANCE.PREY_EXP_NORMAL;
+  if (ratio >= BALANCE.PREY_RATIO_SMALL) return BALANCE.PREY_EXP_SMALL;
+  return BALANCE.PREY_EXP_TINY;
+}
+
+/**
+ * 发放经验并结算升级
+ * @param {object} opts { flat: boolean } 若为 true，则跳过海域/活动倍率（用于按当前等级阶梯比例发放的悬赏/宝箱/事件）
+ */
+export function grantExp(state, rawExp, opts = {}) {
   const p = state.player;
-  const biome = getBiomeAtY(p.y);
-  let mult = biome.expMult;
+  let mult = 1.0;
 
-  const stomachLv = getAbilityLevel(p, 'void_stomach');
-  if (stomachLv > 0) mult += stomachLv * 0.15;
+  if (!opts.flat) {
+    const biome = getBiomeAtY(p.y);
+    mult = biome.expMult;
 
-  const feastLv = getAbilityLevel(p, 'endless_feast');
-  if (p.frenzyTimer > 0 && feastLv > 0) mult += feastLv * 0.12;
+    const stomachLv = getAbilityLevel(p, 'void_stomach');
+    if (stomachLv > 0) mult += stomachLv * 0.08;
 
-  if (state.activeEvent?.id === 'biolum_bloom') mult *= 2.0;
+    const feastLv = getAbilityLevel(p, 'endless_feast');
+    if (p.frenzyTimer > 0 && feastLv > 0) mult += feastLv * 0.08;
+
+    if (state.activeEvent?.id === 'biolum_bloom') mult *= BALANCE.BIOLUM_EXP_MULT;
+  }
 
   const gained = Math.max(1, Math.round(rawExp * mult));
   p.exp += gained;
@@ -50,65 +69,91 @@ export function grantExp(state, rawExp) {
   // 检查是否达到下一进化等级
   while (p.exp >= getExpForLevel(p.level + 1)) {
     p.level += 1;
-    p.targetLen = getLenForLevel(p.level, p.startSizeMult);
+    p.targetLen = getLenForLevel(p.level, p.startSizeBonus);
     p.evoGlow = 1.0;
-    if (p.hp < p.maxHp) {
+    // 偶数里程碑升级或低血量危机（<=2 血）时回复 +1 生命（保留生存张力，同时给予关键续航反馈）
+    if (p.hp < p.maxHp && (p.level % 2 === 0 || p.hp <= 2)) {
       p.hp += 1;
       addFloatText(state, p.x, p.y - 54, '+1 生命恢复', '#fb7185', 19);
     }
     state.pendingLevelUps += 1;
     state.splashes.push({ x: p.x, y: p.y, size: 150, kind: 'swirl', life: 0.42, maxLife: 0.42 });
-    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 2.2, '#fde047', 5);
-    spawnBurst(state, p.x, p.y, '#fde047', 22, 220, 5);
+    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 2.1, '#fde047', 5);
+    spawnBurst(state, p.x, p.y, '#fde047', 20, 210, 5);
   }
 
   return gained;
 }
 
 /**
- * 吞噬一条鱼（普通吞噬、触手吞噬、雷电击杀共用）
+ * 吞噬一条鱼（普通吞噬、触手吞噬、雷电击杀、尖刺击杀共用）
  */
 export function consumeFish(state, fish, source = 'bite') {
   const p = state.player;
   const sp = SPECIES[fish.species];
   if (!sp) return;
 
-  // 1. 连吃与暴食充能
+  // 1. 连吃与暴食充能（含暴食冷却与单次续时上限，营造张弛有度的节奏高潮）
   const stomachLv = getAbilityLevel(p, 'void_stomach');
-  const comboWindow = BALANCE.COMBO_WINDOW + stomachLv * 0.5;
+  const comboWindow = BALANCE.COMBO_WINDOW + stomachLv * 0.35;
   state.combo = state.comboTimer > 0 ? state.combo + 1 : 1;
   state.comboTimer = comboWindow;
   if (state.combo > state.maxCombo) state.maxCombo = state.combo;
 
   const feastLv = getAbilityLevel(p, 'endless_feast');
-  const frenzyDur = p.frenzyMax + feastLv * 2.0;
+  const frenzyDur = p.frenzyMax + feastLv * 1.2;
 
-  if (state.combo === BALANCE.FRENZY_COMBO_REQ && p.frenzyTimer <= 0) {
+  if (
+    state.combo >= BALANCE.FRENZY_COMBO_REQ &&
+    p.frenzyTimer <= 0 &&
+    p.frenzyCooldown <= 0
+  ) {
     p.frenzyTimer = frenzyDur;
+    p.frenzyBonusUsed = 0;
     p.dashCd = 0;
     advanceBounty(state, 'combo', 1);
     SFX.playFrenzy();
     triggerHaptic([20, 25, 35]);
-    showBanner(state, '🔥 暴食狂潮！', '吞噬上限与速度暴涨 · 得分 ×2.5', '#fde047', 2.2);
-    spawnShockwave(state, p.x, p.y, 240, '#fde047', 5);
-    triggerFlash(state, '#fde047', 0.22);
-  } else if (p.frenzyTimer > 0) {
-    const ext = state.activeEvent?.id === 'biolum_bloom'
-      ? BALANCE.FRENZY_EXTEND_ON_EAT * 1.6
-      : BALANCE.FRENZY_EXTEND_ON_EAT;
-    p.frenzyTimer = Math.min(frenzyDur + 2.5, p.frenzyTimer + ext);
+    showBanner(
+      state,
+      '🔥 暴食狂潮！',
+      `吞噬上限与速度提升 · 得分 ×${BALANCE.FRENZY_SCORE_MULT}`,
+      '#fde047',
+      2.2
+    );
+    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 2.4, '#fde047', 5);
+    triggerFlash(state, '#fde047', 0.2);
+  } else if (p.frenzyTimer > 0 && p.frenzyBonusUsed < BALANCE.FRENZY_MAX_BONUS) {
+    const extBase =
+      state.activeEvent?.id === 'biolum_bloom'
+        ? BALANCE.FRENZY_EXTEND_ON_EAT * 1.45
+        : BALANCE.FRENZY_EXTEND_ON_EAT;
+    const allowed = Math.min(extBase, BALANCE.FRENZY_MAX_BONUS - p.frenzyBonusUsed);
+    if (allowed > 0) {
+      p.frenzyTimer += allowed;
+      p.frenzyBonusUsed += allowed;
+    }
   }
 
-  // 2. 分数与经验
+  // 2. 分数与经验（按猎物原始体型占比结算，鼓励深潜猎杀同阶目标）
   const isFrenzy = p.frenzyTimer > 0;
-  const comboMult = isFrenzy ? 2.5 : state.combo >= 12 ? 2.0 : state.combo >= 5 ? 1.5 : 1.0;
+  const comboMult = isFrenzy
+    ? BALANCE.FRENZY_SCORE_MULT
+    : state.combo >= 12
+      ? 1.6
+      : state.combo >= 6
+        ? 1.3
+        : 1.0;
   const isRevenge = fish.wasPredator || fish.uid === state.nemesisUid;
   const pts = Math.round(sp.score * comboMult * (isRevenge ? 2.0 : 1.0));
 
   state.score += pts;
   state.eatenCount += 1;
   advanceBounty(state, 'eat_any', 1);
-  const gainedExp = grantExp(state, sp.exp * (isRevenge ? 1.5 : 1.0));
+
+  const sizeExpMult = getPreySizeExpMultiplier(p.len, fish.len);
+  const expInput = sp.exp * sizeExpMult * (isRevenge ? 1.35 : 1.0);
+  const gainedExp = grantExp(state, expInput);
 
   // 手绘水花溅射
   state.splashes.push({
@@ -124,17 +169,17 @@ export function consumeFish(state, fish, source = 'bite') {
   markSpeciesCodex(fish.species, 'seen');
   markSpeciesCodex(fish.species, 'eaten');
 
-  // 4. 基因掉落（基础 +1 / 深海精英 +2 / 基因潮汐再翻倍！）
+  // 4. 基因掉落（基础 +1 / 深海精英 +2 / 基因潮汐额外 +1）
   if (sp.gene) {
     advanceBounty(state, 'eat_gene', 1);
     const baseAmt = sp.geneAmount || 1;
-    const geneCount = state.activeEvent?.id === 'gene_tide' ? baseAmt * 2 : baseAmt;
+    const geneCount = state.activeEvent?.id === 'gene_tide' ? baseAmt + 1 : baseAmt;
     spawnGeneOrb(state, fish.x, fish.y, sp.gene, geneCount);
   }
 
   // 奇遇黄金锦鲤额外奖励结晶与随机基因球
   if (fish.species === 'golden_koi') {
-    state.crystalsEarned += sp.crystals || 8;
+    state.crystalsEarned += sp.crystals || 6;
     const randGene = ARCHETYPE_IDS[Math.floor(state.rng() * ARCHETYPE_IDS.length)];
     spawnGeneOrb(state, fish.x, fish.y, randGene, 1);
     addFloatText(state, fish.x, fish.y - 38, `✨ 黄金锦鲤 +${sp.crystals}💎!`, '#fde047', 24);
@@ -163,7 +208,7 @@ export function consumeFish(state, fish, source = 'bite') {
     if (isBig) {
       state.hitstop = Math.max(state.hitstop, BALANCE.HITSTOP_BIG);
       addScreenShake(state, 6, 'y', SAVE.settings.shake);
-    } else if (fish.len >= 1.3) {
+    } else if (fish.len >= p.len * 0.45) {
       state.hitstop = Math.max(state.hitstop, BALANCE.HITSTOP_MEDIUM);
     }
     addFloatText(
@@ -184,24 +229,29 @@ export function consumeFish(state, fish, source = 'bite') {
     p.biteSquash = 1.0;
   }
 
-  // 6. 触发【雷电流：连锁雷弧】
+  // 6. 触发【雷电流：连锁雷弧】（内置 0.35s 冷却防止鱼群瞬间连锁清屏）
   const chainLv = getAbilityLevel(p, 'chain_lightning');
-  if (chainLv > 0 && source !== 'lightning') {
-    triggerChainLightningFrom(state, fish.x, fish.y, chainLv + 1, 210 + chainLv * 35);
+  if (chainLv > 0 && source !== 'lightning' && p.chainLightningCd <= 0) {
+    p.chainLightningCd = 0.35;
+    const pPx = lenToPx(p.len);
+    const range = pPx * 0.85 + 145 + chainLv * 25;
+    triggerChainLightningFrom(state, fish.x, fish.y, chainLv + 1, range);
   }
 
   // 7. 触发【剧毒流：毒爆传染】
   const burstLv = getAbilityLevel(p, 'toxic_burst');
   if (burstLv > 0 && (fish.poisonTimer > 0 || sp.gene === 'venom')) {
+    const pPx = lenToPx(p.len);
+    const cloudR = pPx * 0.55 + 80 + burstLv * 24;
     state.poisonClouds.push({
       x: fish.x,
       y: fish.y,
-      r: 115 + burstLv * 35,
-      life: 4.0 + burstLv * 0.6,
-      maxLife: 4.0 + burstLv * 0.6,
-      damageRate: 0.16 + burstLv * 0.05,
+      r: cloudR,
+      life: 3.2 + burstLv * 0.45,
+      maxLife: 3.2 + burstLv * 0.45,
+      damageRate: 0.08 + burstLv * 0.025,
     });
-    spawnShockwave(state, fish.x, fish.y, 130 + burstLv * 35, '#4ade80', 4);
+    spawnShockwave(state, fish.x, fish.y, cloudR * 1.1, '#4ade80', 4);
   }
 }
 
@@ -218,7 +268,7 @@ export function triggerChainLightningFrom(state, originX, originY, bounces, rang
     let best = null;
     let bestDSq = range * range;
     for (const f of state.fishes) {
-      if (visited.has(f.uid) || f.dead || f.isLeviathanHazard) continue;
+      if (visited.has(f.uid) || f.dead || f.isLeviathanHazard || f.friendly) continue;
       const d2 = distSq(curX, curY, f.x, f.y);
       if (d2 < bestDSq) {
         bestDSq = d2;
@@ -229,12 +279,12 @@ export function triggerChainLightningFrom(state, originX, originY, bounces, rang
     visited.add(best.uid);
     spawnLightningArc(state, curX, curY, best.x, best.y, '#38f8ff');
     spawnBurst(state, best.x, best.y, '#38f8ff', 6, 130, 3.5);
-    best.stunTimer = Math.max(best.stunTimer || 0, 1.5);
-    best.shrinkScale = Math.max(0.58, (best.shrinkScale ?? 1.0) - 0.12);
+    best.stunTimer = Math.max(best.stunTimer || 0, 1.0);
+    best.shrinkScale = Math.max(BALANCE.MIN_SHRINK_SCALE, (best.shrinkScale ?? 1.0) - 0.08);
     hits++;
 
-    // 若目标已缩水至远小于主角，直接电杀吞噬
-    if (best.len * best.shrinkScale <= state.player.len * 0.88 && best.species !== 'puffer') {
+    // 若目标远小于主角，直接电杀吞噬
+    if (best.len * best.shrinkScale <= state.player.len * 0.72 && best.species !== 'puffer') {
       best.dead = true;
       consumeFish(state, best, 'lightning');
     }
@@ -249,35 +299,38 @@ export function triggerChainLightningFrom(state, originX, originY, bounces, rang
 }
 
 /**
- * 玩家受击结算（含护盾、幻墨、雷电装甲全屏落雷反击）
+ * 玩家受击结算（含重甲撞击、骨盾、幻墨、尖刺反伤与雷电装甲反击）
  */
 export function hurtPlayer(state, sourceName, fromX, fromY, attackerFish = null) {
   const p = state.player;
-  if (p.invuln > 0 || p.godMode || state.runEnded) return;
+  if (p.invuln > 0 || p.godMode || state.runEnded) return false;
 
-  // 重甲撞击：冲刺期间免疫正面非巨兽撞击并重创敌人
+  // 重甲撞击：冲刺期间免疫正面非巨兽撞击并震碎敌人
   const ramLv = getAbilityLevel(p, 'juggernaut_ram');
   if (ramLv > 0 && p.dashTimer > 0 && attackerFish && !attackerFish.isLeviathanHazard) {
-    attackerFish.stunTimer = 2.2;
-    attackerFish.shrinkScale = Math.max(0.55, (attackerFish.shrinkScale ?? 1.0) - 0.22);
+    attackerFish.stunTimer = Math.max(attackerFish.stunTimer || 0, 1.5);
+    attackerFish.shrinkScale = Math.max(
+      BALANCE.MIN_SHRINK_SCALE,
+      (attackerFish.shrinkScale ?? 1.0) - (0.14 + ramLv * 0.03)
+    );
     const dx = attackerFish.x - p.x;
     const dy = attackerFish.y - p.y;
     const d = Math.hypot(dx, dy) || 1;
-    attackerFish.vx = (dx / d) * 340;
-    attackerFish.vy = (dy / d) * 340;
+    attackerFish.vx = (dx / d) * 320;
+    attackerFish.vy = (dy / d) * 320;
     addFloatText(state, attackerFish.x, attackerFish.y - 26, '重甲震碎!', '#facc15', 22);
-    spawnShockwave(state, p.x, p.y, 140, '#facc15', 5);
+    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 1.4, '#facc15', 5);
     SFX.playShieldBlock();
     triggerHaptic(22);
-    return;
+    return false;
   }
 
   // 再生骨盾格挡
   if (p.shieldReady) {
     const shieldLv = getAbilityLevel(p, 'bio_shield');
     p.shieldReady = false;
-    p.shieldCd = Math.max(8, 22 - shieldLv * 4);
-    p.invuln = 1.0;
+    p.shieldCd = Math.max(12, 26 - shieldLv * 4);
+    p.invuln = 0.9;
 
     const dx = p.x - fromX;
     const dy = p.y - fromY;
@@ -286,20 +339,27 @@ export function hurtPlayer(state, sourceName, fromX, fromY, attackerFish = null)
     p.vy = (dy / d) * 320;
 
     if (attackerFish) {
-      attackerFish.stunTimer = 2.0;
-      attackerFish.shrinkScale = Math.max(0.6, (attackerFish.shrinkScale ?? 1.0) - 0.18);
+      attackerFish.stunTimer = Math.max(attackerFish.stunTimer || 0, 1.6);
+      attackerFish.shrinkScale = Math.max(
+        BALANCE.MIN_SHRINK_SCALE,
+        (attackerFish.shrinkScale ?? 1.0) - 0.14
+      );
+    }
+
+    // 挡下 Boss 攻击时，延长其下一次破绽期 +0.8s！
+    if (state.activeBoss && !attackerFish) {
+      state.activeBoss.bonusVulnTime = Math.min(1.6, (state.activeBoss.bonusVulnTime || 0) + 0.8);
     }
 
     addFloatText(state, p.x, p.y - 40, '🛡️ 骨盾格挡！', '#facc15', 22);
-    spawnShockwave(state, p.x, p.y, 170, '#facc15', 5);
+    spawnShockwave(state, p.x, p.y, lenToPx(p.len) * 1.6, '#facc15', 5);
     SFX.playShieldBlock();
     triggerHaptic([18, 22]);
 
-    // 隐藏组合【雷电装甲】：破盾全屏落雷反杀！
     if (hasCombo(p, 'storm_armor')) {
       triggerStormArmorBlast(state);
     }
-    return;
+    return false;
   }
 
   // 真实扣血
@@ -316,24 +376,35 @@ export function hurtPlayer(state, sourceName, fromX, fromY, attackerFish = null)
   p.vx = (dx / d) * 350;
   p.vy = (dy / d) * 350;
 
+  // 咬中玩家后，天敌短暂后撤回气，避免贴身连咬造成无解秒杀
+  if (attackerFish && !attackerFish.isLeviathanHazard) {
+    attackerFish.aiState = 'recover';
+    attackerFish.aiTimer = 1.9;
+    attackerFish.vx = -(dx / d) * 180;
+    attackerFish.vy = -(dy / d) * 180;
+  }
+
   // 幻墨脱身被动触发
   const inkLv = getAbilityLevel(p, 'ink_veil');
   if (inkLv > 0) {
-    p.inkStealthTimer = 1.6 + inkLv * 0.6;
+    p.inkStealthTimer = Math.max(p.inkStealthTimer, 1.4 + inkLv * 0.45);
     state.inkClouds.push({
       x: p.x,
       y: p.y,
-      r: 170 + inkLv * 35,
-      life: 3.0,
-      maxLife: 3.0,
+      r: lenToPx(p.len) * 0.85 + 120 + inkLv * 25,
+      life: 2.8,
+      maxLife: 2.8,
     });
   }
 
   // 尖刺反伤
   const spikeLv = getAbilityLevel(p, 'spike_shell');
   if (spikeLv > 0 && attackerFish && !attackerFish.isLeviathanHazard) {
-    attackerFish.stunTimer = 1.8;
-    attackerFish.shrinkScale = Math.max(0.58, (attackerFish.shrinkScale ?? 1.0) - 0.2);
+    attackerFish.stunTimer = Math.max(attackerFish.stunTimer || 0, 1.4);
+    attackerFish.shrinkScale = Math.max(
+      BALANCE.MIN_SHRINK_SCALE,
+      (attackerFish.shrinkScale ?? 1.0) - 0.14
+    );
     addFloatText(state, attackerFish.x, attackerFish.y - 24, '尖刺反伤!', '#facc15', 19);
   }
 
@@ -348,19 +419,21 @@ export function hurtPlayer(state, sourceName, fromX, fromY, attackerFish = null)
     state.deathFreezeTimer = 0.65;
     state.deathReason = `被【${sourceName}】吞噬`;
   }
+  return true;
 }
 
 export function triggerStormArmorBlast(state) {
   const p = state.player;
-  spawnShockwave(state, p.x, p.y, 440, '#38f8ff', 6);
-  triggerFlash(state, '#38f8ff', 0.28);
+  const blastR = 320 + lenToPx(p.len) * 0.9;
+  spawnShockwave(state, p.x, p.y, blastR, '#38f8ff', 6);
+  triggerFlash(state, '#38f8ff', 0.25);
   addFloatText(state, p.x, p.y - 60, '⚡ 雷电装甲·雷暴反击！', '#38f8ff', 24);
   for (const f of state.fishes) {
-    if (f.dead || f.isLeviathanHazard) continue;
-    if (distSq(p.x, p.y, f.x, f.y) < 460 * 460) {
+    if (f.dead || f.isLeviathanHazard || f.friendly) continue;
+    if (distSq(p.x, p.y, f.x, f.y) < blastR * blastR) {
       spawnLightningArc(state, p.x, p.y, f.x, f.y, '#38f8ff');
-      f.stunTimer = 2.6;
-      f.shrinkScale = Math.max(0.5, (f.shrinkScale ?? 1.0) - 0.28);
+      f.stunTimer = Math.max(f.stunTimer || 0, 2.0);
+      f.shrinkScale = Math.max(BALANCE.MIN_SHRINK_SCALE, (f.shrinkScale ?? 1.0) - 0.20);
     }
   }
   SFX.playLightning();

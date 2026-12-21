@@ -154,9 +154,11 @@ function finishRun() {
   releaseWakeLock();
 
   const p = G.player;
-  const baseCrystals =
-    Math.floor(G.score / 220) + Math.floor(G.maxDepth / 250) + (G.victory ? 40 : 0);
-  const totalCrystals = Math.max(5, baseCrystals + G.crystalsEarned);
+  // 结晶结算采用平方根收敛模型，避免高分局一次毕业：前期轻松拿 20~35💎 买首批强化，全通关约 180~250💎
+  const scoreCrystals = Math.floor(Math.sqrt(Math.max(0, G.score)) * 0.35);
+  const depthCrystals = Math.floor(G.maxDepth / 200);
+  const victoryBonus = G.victory ? 35 : 0;
+  const totalCrystals = Math.max(8, scoreCrystals + depthCrystals + victoryBonus + G.crystalsEarned);
 
   SAVE.crystals = (SAVE.crystals || 0) + totalCrystals;
   SAVE.totalRuns = (SAVE.totalRuns || 0) + 1;
